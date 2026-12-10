@@ -3,11 +3,12 @@ import {
   ShieldCheck, Users, Briefcase, Building2, Lock, FileText, ArrowLeft,
   LogOut, Plus, Trash2, Edit3, CheckCircle2, RefreshCw, X, ShieldAlert,
   ExternalLink, Globe, Image as ImageIcon, Sparkles, Layers, BarChart3,
-  Eye, EyeOff, Loader2
+  Eye, EyeOff, Loader2, GripVertical, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { 
   getAssociatedOrganizations, saveAssociatedOrganization, deleteAssociatedOrganization,
+  updateAssociatedOrganizationsOrder,
   getInsightArticles, saveInsightArticle, deleteInsightArticle, toggleInsightVisibility,
   getCaseStudies, saveCaseStudy, deleteCaseStudy, toggleCaseStudyVisibility
 } from '../lib/dataService';
@@ -60,6 +61,9 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
   const [editCaseStudy, setEditCaseStudy] = useState<Partial<CaseStudy> | null>(null);
   const [csSaving, setCsSaving] = useState(false);
   const [orgSaving, setOrgSaving] = useState(false);
+  const [draggedOrgId, setDraggedOrgId] = useState<string | null>(null);
+  const [dragOverOrgId, setDragOverOrgId] = useState<string | null>(null);
+  const [orderSaveStatus, setOrderSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [newScopeTag, setNewScopeTag] = useState('');
   const [newTeamMember, setNewTeamMember] = useState('');
 
@@ -257,6 +261,51 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
   };
 
   // CMS Handlers: Associated Organizations
+  const persistOrgOrder = async (nextList: AssociatedOrganization[], prevList: AssociatedOrganization[]) => {
+    const prevOrderMap = new Map(prevList.map((item, idx) => [item.id, item.displayOrder ?? idx + 1]));
+    const normalized = nextList.map((item, idx) => ({ ...item, displayOrder: idx + 1 }));
+    const changed = normalized
+      .filter(item => prevOrderMap.get(item.id) !== item.displayOrder)
+      .map(item => ({ id: item.id, displayOrder: item.displayOrder! }));
+
+    setOrgList(normalized);
+    if (changed.length === 0) return;
+
+    setOrderSaveStatus('saving');
+    try {
+      await updateAssociatedOrganizationsOrder(changed);
+      setOrderSaveStatus('saved');
+      setTimeout(() => {
+        setOrderSaveStatus(prev => (prev === 'saved' ? 'idle' : prev));
+      }, 2500);
+    } catch (err: any) {
+      setOrgList(prevList);
+      setOrderSaveStatus('error');
+      const hint = err.message?.toLowerCase().includes('display_order')
+        ? '\n\nPlease run update_associated_brands_order.sql in your Supabase SQL Editor first.'
+        : '';
+      alert(`Could not save new brand order: ${err.message || 'Unknown database error'}${hint}`);
+    }
+  };
+
+  const handleMoveOrg = async (fromIndex: number, toIndex: number) => {
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      fromIndex >= orgList.length ||
+      toIndex < 0 ||
+      toIndex >= orgList.length
+    ) {
+      return;
+    }
+    triggerHaptic(15);
+    const prevList = [...orgList];
+    const reordered = [...orgList];
+    const [moved] = reordered.splice(fromIndex, 1);
+    reordered.splice(toIndex, 0, moved);
+    await persistOrgOrder(reordered, prevList);
+  };
+
   const handleSaveOrg = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editOrg?.name?.trim()) return alert('Brand/Organization name is required.');
@@ -271,6 +320,14 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
         url: formatExternalUrl(l.url.trim())
       }));
 
+    const existingIdx = editOrg.id ? orgList.findIndex(item => item.id === editOrg.id) : -1;
+    const isExisting = existingIdx >= 0;
+    const maxSlots = isExisting ? orgList.length : orgList.length + 1;
+    const requestedSlot =
+      typeof editOrg.displayOrder === 'number' && !Number.isNaN(editOrg.displayOrder)
+        ? Math.min(Math.max(1, editOrg.displayOrder), maxSlots)
+        : maxSlots; // Default new brands to the bottom
+
     const orgToSave: AssociatedOrganization = {
       id: editOrg.id || `org-${Date.now()}`,
       name: editOrg.name.trim(),
@@ -279,19 +336,30 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
       description: editOrg.description?.trim() || '',
       logo: editOrg.logo?.trim() || '/logos/placeholder.svg',
       links: formattedLinks.length > 0 ? formattedLinks : [{ label: 'Instagram', url: 'https://www.instagram.com', type: 'instagram' }],
+      displayOrder: requestedSlot,
     };
 
     try {
       await saveAssociatedOrganization(orgToSave);
-      setOrgList(prev => {
-        const idx = prev.findIndex(item => item.id === orgToSave.id);
-        if (idx >= 0) {
-          const updated = [...prev];
-          updated[idx] = orgToSave;
-          return updated;
-        }
-        return [orgToSave, ...prev];
-      });
+
+      // Build the updated list placing the brand at its exact requested slot (bottom by default for new brands)
+      const prevOrderMap = new Map(orgList.map((item, idx) => [item.id, item.displayOrder ?? idx + 1]));
+      const withoutCurrent = isExisting
+        ? orgList.filter(item => item.id !== orgToSave.id)
+        : [...orgList];
+      const targetIndex = Math.min(Math.max(0, requestedSlot - 1), withoutCurrent.length);
+      withoutCurrent.splice(targetIndex, 0, orgToSave);
+
+      const normalized = withoutCurrent.map((item, idx) => ({ ...item, displayOrder: idx + 1 }));
+      const shiftedExisting = normalized
+        .filter(item => item.id !== orgToSave.id && prevOrderMap.get(item.id) !== item.displayOrder)
+        .map(item => ({ id: item.id, displayOrder: item.displayOrder! }));
+
+      if (shiftedExisting.length > 0) {
+        await updateAssociatedOrganizationsOrder(shiftedExisting);
+      }
+
+      setOrgList(normalized);
       setEditOrg(null);
     } catch (err: any) {
       alert(`Could not save organization: ${err.message || 'Unknown database error'}\n\nPlease ensure table permissions have been granted in Supabase.`);
@@ -305,7 +373,15 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
     triggerHaptic(25);
     try {
       await deleteAssociatedOrganization(id);
-      setOrgList(prev => prev.filter(item => item.id !== id));
+      const remaining = orgList.filter(item => item.id !== id);
+      const normalized = remaining.map((item, idx) => ({ ...item, displayOrder: idx + 1 }));
+      const changed = normalized
+        .filter((item, idx) => (remaining[idx].displayOrder ?? idx + 1) !== item.displayOrder)
+        .map(item => ({ id: item.id, displayOrder: item.displayOrder! }));
+      setOrgList(normalized);
+      if (changed.length > 0) {
+        updateAssociatedOrganizationsOrder(changed).catch(() => {});
+      }
     } catch (err: any) {
       alert(`Could not delete organization: ${err.message}`);
     }
@@ -969,11 +1045,34 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 font-display">Associated Brands CMS</h2>
-                <p className="text-xs text-slate-500">Edit brand details and social links live on the website.</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base sm:text-lg font-black text-slate-900 font-display">Associated Brands CMS</h2>
+                  {orderSaveStatus === 'saving' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[#004aad] text-[10px] font-bold">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Saving order...
+                    </span>
+                  )}
+                  {orderSaveStatus === 'saved' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Order saved
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500">
+                  Drag cards to rearrange, or use the position selector on any brand. New brands are added to the bottom by default.
+                </p>
               </div>
               <button
-                onClick={() => setEditOrg({ name: '', category: 'Creative & Lifestyle', location: 'Ibadan, Nigeria', description: '', logo: '/logos/placeholder.svg' })}
+                onClick={() => setEditOrg({
+                  name: '',
+                  category: 'Creative & Lifestyle',
+                  location: 'Ibadan, Nigeria',
+                  description: '',
+                  logo: '/logos/placeholder.svg',
+                  displayOrder: orgList.length + 1,
+                })}
                 className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#004aad] hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs shrink-0"
               >
                 <Plus className="h-4 w-4" />
@@ -982,51 +1081,144 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {orgList.map((org) => (
-                <div key={org.id} className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3 flex flex-col justify-between hover:border-[#004aad]/40 transition-all">
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[9px] font-mono font-bold text-[#004aad] uppercase bg-blue-50 px-2 py-0.5 rounded border border-blue-100">{org.category}</span>
-                      <span className="text-[10px] text-slate-400 font-mono">{org.location}</span>
+              {orgList.map((org, idx) => {
+                const isDragging = draggedOrgId === org.id;
+                const isDropTarget = dragOverOrgId === org.id && draggedOrgId !== org.id;
+
+                return (
+                  <div
+                    key={org.id}
+                    draggable
+                    onDragStart={(e) => {
+                      setDraggedOrgId(org.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', org.id);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (dragOverOrgId !== org.id) setDragOverOrgId(org.id);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const sourceId = draggedOrgId || e.dataTransfer.getData('text/plain');
+                      setDraggedOrgId(null);
+                      setDragOverOrgId(null);
+                      if (!sourceId || sourceId === org.id) return;
+                      const fromIndex = orgList.findIndex(item => item.id === sourceId);
+                      const toIndex = idx;
+                      if (fromIndex >= 0 && toIndex >= 0) {
+                        handleMoveOrg(fromIndex, toIndex);
+                      }
+                    }}
+                    onDragEnd={() => {
+                      setDraggedOrgId(null);
+                      setDragOverOrgId(null);
+                    }}
+                    className={`p-4 rounded-2xl bg-white border shadow-xs space-y-3 flex flex-col justify-between transition-all select-none ${
+                      isDragging
+                        ? 'opacity-45 scale-[0.98] border-[#004aad] border-dashed'
+                        : isDropTarget
+                          ? 'border-[#004aad] ring-2 ring-[#004aad]/25 bg-blue-50/30 -translate-y-0.5'
+                          : 'border-slate-200 hover:border-[#004aad]/40'
+                    }`}
+                  >
+                    <div className="space-y-2.5">
+                      {/* Top Order Bar: Drag Handle + Position Controls + Category */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-mono font-bold cursor-grab active:cursor-grabbing"
+                            title="Drag card to reorder"
+                          >
+                            <GripVertical className="h-3 w-3 text-slate-300" />
+                            <span>#{idx + 1}</span>
+                          </span>
+                          <span className="text-[9px] font-mono font-bold text-[#004aad] uppercase bg-blue-50 px-2 py-0.5 rounded border border-blue-100 truncate max-w-[125px]">
+                            {org.category}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-mono truncate max-w-[110px]" title={org.location}>
+                          {org.location}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 shrink-0 rounded-xl p-1 bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden">
+                          <img
+                            src={org.logo || '/logos/placeholder.svg'}
+                            alt={org.name}
+                            draggable={false}
+                            className="h-full w-full object-contain"
+                            onError={(e) => { (e.target as HTMLImageElement).src = '/logos/placeholder.svg'; }}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-bold text-slate-900 truncate">{org.name}</h3>
+                          <p className="text-[11px] text-slate-500 line-clamp-1">{org.description || 'No description added.'}</p>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 shrink-0 rounded-xl p-1 bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden">
-                        <img
-                          src={org.logo || '/logos/placeholder.svg'}
-                          alt={org.name}
-                          className="h-full w-full object-contain"
-                          onError={(e) => { (e.target as HTMLImageElement).src = '/logos/placeholder.svg'; }}
-                        />
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                      {/* Quick Rearrange Controls (works on Mobile & Desktop) */}
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0 || orderSaveStatus === 'saving'}
+                          onClick={() => handleMoveOrg(idx, idx - 1)}
+                          className="p-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-[#004aad] hover:border-blue-200 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                          title="Move earlier"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                        </button>
+                        <select
+                          aria-label={`Change position of ${org.name}`}
+                          value={idx + 1}
+                          disabled={orderSaveStatus === 'saving'}
+                          onChange={(e) => handleMoveOrg(idx, Number(e.target.value) - 1)}
+                          className="px-1.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[10px] font-mono font-bold text-slate-700 focus:outline-none focus:border-[#004aad] cursor-pointer"
+                          title="Jump directly to position"
+                        >
+                          {orgList.map((_, posIdx) => (
+                            <option key={posIdx + 1} value={posIdx + 1}>
+                              Pos #{posIdx + 1}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={idx === orgList.length - 1 || orderSaveStatus === 'saving'}
+                          onClick={() => handleMoveOrg(idx, idx + 1)}
+                          className="p-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-[#004aad] hover:border-blue-200 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                          title="Move later"
+                        >
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-bold text-slate-900 truncate">{org.name}</h3>
-                        <p className="text-[11px] text-slate-500 line-clamp-1">{org.description || 'No description added.'}</p>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setEditOrg({ ...org, displayOrder: idx + 1 })}
+                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 text-xs font-bold"
+                        >
+                          <Edit3 className="h-3 w-3 text-[#004aad]" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteOrg(org.id)}
+                          className="p-1 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs"
+                          title="Delete organization"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
                       </div>
                     </div>
                   </div>
-
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span className="text-[10px] font-mono text-slate-400">{org.links?.length || 0} Links</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setEditOrg(org)}
-                        className="flex items-center gap-1 px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 text-xs font-bold"
-                      >
-                        <Edit3 className="h-3 w-3 text-[#004aad]" />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        onClick={() => handleDeleteOrg(org.id)}
-                        className="p-1 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs"
-                        title="Delete organization"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -1045,16 +1237,42 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
               </div>
 
               <form onSubmit={handleSaveOrg} className="space-y-4 text-xs font-sans">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Brand Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={editOrg.name || ''}
-                    onChange={e => setEditOrg({ ...editOrg, name: e.target.value })}
-                    placeholder="e.g. Siloan Medical Center"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 cosmic-input"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Brand Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={editOrg.name || ''}
+                      onChange={e => setEditOrg({ ...editOrg, name: e.target.value })}
+                      placeholder="e.g. Siloan Medical Center"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 cosmic-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Display Position</label>
+                    <select
+                      value={editOrg.displayOrder ?? (editOrg.id ? orgList.length : orgList.length + 1)}
+                      onChange={e => setEditOrg({ ...editOrg, displayOrder: Number(e.target.value) })}
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 cosmic-input"
+                    >
+                      {Array.from({ length: editOrg.id ? Math.max(orgList.length, 1) : orgList.length + 1 }, (_, i) => {
+                        const pos = i + 1;
+                        const isBottom = pos === (editOrg.id ? orgList.length : orgList.length + 1);
+                        const label =
+                          pos === 1
+                            ? `#1 — First position`
+                            : isBottom && !editOrg.id
+                              ? `#${pos} — Bottom of list (Default)`
+                              : `#${pos}`;
+                        return (
+                          <option key={pos} value={pos}>
+                            {label}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

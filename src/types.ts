@@ -102,5 +102,6 @@ export interface AssociatedOrganization {
   location?: string;
   description?: string;
   links: AssociatedLink[];
+  displayOrder?: number;
 }
 

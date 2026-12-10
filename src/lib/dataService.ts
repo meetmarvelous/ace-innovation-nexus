@@ -25,13 +25,24 @@ function parseJsonArray<T>(data: any): T[] {
 export async function getAssociatedOrganizations(): Promise<AssociatedOrganization[]> {
   if (isSupabaseConfigured && supabase) {
     try {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('associated_organizations')
         .select('*')
-        .order('created_at', { ascending: false });
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      // Zero-downtime fallback if display_order column hasn't been added via SQL yet
+      if (error && error.message?.toLowerCase().includes('display_order')) {
+        const fallback = await supabase
+          .from('associated_organizations')
+          .select('*')
+          .order('created_at', { ascending: true });
+        data = fallback.data;
+        error = fallback.error;
+      }
 
       if (!error && data && data.length > 0) {
-        return data.map(item => ({
+        return data.map((item, idx) => ({
           id: item.id,
           name: item.name,
           category: item.category,
@@ -39,6 +50,7 @@ export async function getAssociatedOrganizations(): Promise<AssociatedOrganizati
           description: item.description,
           logo: item.logo || '/logos/placeholder.svg',
           links: parseJsonArray(item.links),
+          displayOrder: typeof item.display_order === 'number' ? item.display_order : idx + 1,
         }));
       }
     } catch (err) {
@@ -50,21 +62,75 @@ export async function getAssociatedOrganizations(): Promise<AssociatedOrganizati
 
 export async function saveAssociatedOrganization(org: AssociatedOrganization): Promise<boolean> {
   if (isSupabaseConfigured && supabase) {
-    const { error } = await supabase
+    let targetOrder = org.displayOrder;
+
+    // Default newly added brands to the bottom of the list (max display_order + 1)
+    if (typeof targetOrder !== 'number') {
+      const { data: maxRow, error: maxErr } = await supabase
+        .from('associated_organizations')
+        .select('display_order')
+        .order('display_order', { ascending: false })
+        .limit(1);
+
+      if (!maxErr && maxRow && maxRow.length > 0 && typeof maxRow[0].display_order === 'number') {
+        targetOrder = maxRow[0].display_order + 1;
+      } else {
+        targetOrder = 1;
+      }
+    }
+
+    const basePayload = {
+      id: org.id || `org-${Date.now()}`,
+      name: org.name,
+      category: org.category,
+      location: org.location || 'Nigeria',
+      description: org.description || '',
+      logo: org.logo || '/logos/placeholder.svg',
+      links: org.links || [],
+      is_verified: true,
+    };
+
+    let { error } = await supabase
       .from('associated_organizations')
       .upsert({
-        id: org.id || `org-${Date.now()}`,
-        name: org.name,
-        category: org.category,
-        location: org.location || 'Nigeria',
-        description: org.description || '',
-        logo: org.logo || '/logos/placeholder.svg',
-        links: org.links || [],
-        is_verified: true,
+        ...basePayload,
+        display_order: targetOrder,
       });
+
+    // Graceful fallback if SQL migration hasn't been executed yet
+    if (error && error.message?.toLowerCase().includes('display_order')) {
+      const retry = await supabase
+        .from('associated_organizations')
+        .upsert(basePayload);
+      error = retry.error;
+    }
+
     if (error) {
       console.error('Error saving organization:', error.message);
       throw error;
+    }
+    return true;
+  }
+  return false;
+}
+
+export async function updateAssociatedOrganizationsOrder(
+  updates: { id: string; displayOrder: number }[]
+): Promise<boolean> {
+  if (!updates.length) return true;
+  if (isSupabaseConfigured && supabase) {
+    const results = await Promise.all(
+      updates.map(({ id, displayOrder }) =>
+        supabase
+          .from('associated_organizations')
+          .update({ display_order: displayOrder })
+          .eq('id', id)
+      )
+    );
+    const failed = results.find(r => r.error);
+    if (failed?.error) {
+      console.error('Error updating organization order:', failed.error.message);
+      throw failed.error;
     }
     return true;
   }
