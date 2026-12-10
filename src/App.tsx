@@ -14,20 +14,66 @@ import ParticleField from './components/ParticleField';
 import ContactModal from './components/ContactModal';
 import { triggerHaptic } from './utils/haptics';
 
+const TAB_PATHS: Record<string, string> = {
+  home: '/',
+  about: '/about',
+  services: '/our-work',
+  network: '/associated-brands',
+  onepercent: '/1-percent-club',
+  acedemy: '/acedemy',
+  partnerships: '/partnerships',
+  admin: '/admin',
+};
+
+const PATH_TO_TAB: Record<string, string> = {
+  '/': 'home',
+  '/home': 'home',
+  '/about': 'about',
+  '/our-work': 'services',
+  '/services': 'services',
+  '/associated-brands': 'network',
+  '/network': 'network',
+  '/brands': 'network',
+  '/careers': 'network',
+  '/1-percent-club': 'onepercent',
+  '/onepercent': 'onepercent',
+  '/acedemy': 'acedemy',
+  '/partnerships': 'partnerships',
+  '/admin': 'admin',
+};
+
+function resolveTabFromLocation(): string {
+  const hash = window.location.hash.replace('#', '').toLowerCase();
+  if (['home', 'services', 'about', 'partnerships', 'network', 'careers', 'admin', 'onepercent', 'acedemy'].includes(hash)) {
+    return hash === 'careers' ? 'network' : hash;
+  }
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  return PATH_TO_TAB[normalizedPath] || 'home';
+}
+
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<string>('home');
+  const [currentTab, setCurrentTabState] = useState<string>(() => resolveTabFromLocation());
   const [contactModalOpen, setContactModalOpen] = useState<boolean>(false);
 
+  const navigateToTab = (tab: string) => {
+    const targetTab = tab === 'careers' ? 'network' : tab;
+    setCurrentTabState(targetTab);
+    const targetPath = TAB_PATHS[targetTab] || '/';
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      window.history.pushState({ tab: targetTab }, '', targetPath);
+    }
+  };
+
   useEffect(() => {
-    const handleHash = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (['home', 'services', 'about', 'partnerships', 'network', 'admin', 'onepercent', 'acedemy'].includes(hash)) {
-        setCurrentTab(hash);
-      }
+    const syncFromUrl = () => {
+      setCurrentTabState(resolveTabFromLocation());
     };
-    handleHash();
-    window.addEventListener('hashchange', handleHash);
-    return () => window.removeEventListener('hashchange', handleHash);
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('hashchange', syncFromUrl);
+    };
   }, []);
 
   // Standalone Admin Portal Page (completely separate layout, navbar, white minimalist theme)
@@ -37,8 +83,7 @@ export default function App() {
         <AdminView
           onBackToWebsite={() => {
             triggerHaptic(15);
-            window.location.hash = 'home';
-            setCurrentTab('home');
+            navigateToTab('home');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         />
@@ -55,7 +100,7 @@ export default function App() {
       {/* Header element */}
       <Header
         currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
+        setCurrentTab={navigateToTab}
         openContactModal={() => { triggerHaptic(20); setContactModalOpen(true); }}
       />
 
@@ -63,7 +108,7 @@ export default function App() {
       <main className="flex-grow relative z-10">
         {currentTab === 'home' && (
           <HomeView
-            setCurrentTab={setCurrentTab}
+            setCurrentTab={navigateToTab}
             openContactModal={() => { triggerHaptic(20); setContactModalOpen(true); }}
           />
         )}
@@ -82,7 +127,7 @@ export default function App() {
       {/* Footer element */}
       <Footer
         currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
+        setCurrentTab={navigateToTab}
         openContactModal={() => { triggerHaptic(20); setContactModalOpen(true); }}
       />
 

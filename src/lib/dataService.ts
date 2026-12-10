@@ -139,7 +139,7 @@ export async function getInsightArticles(options: { forAdmin?: boolean } = {}): 
       return [];
     }
   }
-  return localInsights;
+  return options.forAdmin ? localInsights : localInsights.filter(i => i.published);
 }
 
 export async function saveInsightArticle(article: InsightArticle): Promise<boolean> {
@@ -256,7 +256,7 @@ export async function getCaseStudies(options: { forAdmin?: boolean } = {}): Prom
       return [];
     }
   }
-  return localCaseStudies;
+  return options.forAdmin ? localCaseStudies : localCaseStudies.filter(cs => cs.published !== false);
 }
 
 export async function toggleCaseStudyVisibility(id: string, published: boolean): Promise<boolean> {
