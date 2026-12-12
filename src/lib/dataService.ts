@@ -193,6 +193,11 @@ export async function getInsightArticles(options: { forAdmin?: boolean } = {}): 
           metaDescription: item.meta_description || '',
           canonicalUrl: item.canonical_url || '',
           ogImage: item.og_image || '',
+          ogTitle: item.og_title || '',
+          ogDescription: item.og_description || '',
+          robots: item.robots || 'index,follow',
+          pageType: item.page_type || 'Article',
+          featured: item.featured === true,
           keywords: parseJsonArray(item.keywords),
           viewsCount: item.views_count || 0,
           likesCount: item.likes_count || 0,
@@ -208,34 +213,51 @@ export async function getInsightArticles(options: { forAdmin?: boolean } = {}): 
   return options.forAdmin ? localInsights : localInsights.filter(i => i.published);
 }
 
+const NEW_SEO_COLUMNS = ['og_title', 'og_description', 'robots', 'page_type', 'featured'];
+
 export async function saveInsightArticle(article: InsightArticle): Promise<boolean> {
   if (isSupabaseConfigured && supabase) {
     const slug = article.slug || article.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    const { error } = await supabase
-      .from('insight_articles')
-      .upsert({
-        id: article.id || `ins-${Date.now()}`,
-        slug: slug,
-        title: article.title,
-        category: article.category,
-        read_time: article.readTime || '5 Min Read',
-        date: article.date || new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-        summary: article.summary,
-        content: article.content || '',
-        image: article.image || 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
-        author: article.author || 'Ace Nexus Team',
-        author_role: article.authorRole || 'Ace Team',
-        author_avatar: article.authorAvatar || '',
-        published: article.published === true,
-        meta_title: article.metaTitle || article.title,
-        meta_description: article.metaDescription || article.summary,
-        canonical_url: article.canonicalUrl || '',
-        og_image: article.ogImage || article.image,
-        keywords: article.keywords || [],
-        views_count: article.viewsCount || 0,
-        likes_count: article.likesCount || 0,
-        tags: article.tags || [],
-      });
+    const row: Record<string, unknown> = {
+      id: article.id || `ins-${Date.now()}`,
+      slug: slug,
+      title: article.title,
+      category: article.category,
+      read_time: article.readTime || '5 Min Read',
+      date: article.date || new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+      summary: article.summary,
+      content: article.content || '',
+      image: article.image || 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
+      author: article.author || 'Ace Nexus Team',
+      author_role: article.authorRole || 'Ace Team',
+      author_avatar: article.authorAvatar || '',
+      published: article.published === true,
+      meta_title: article.metaTitle || article.title,
+      meta_description: article.metaDescription || article.summary,
+      canonical_url: article.canonicalUrl || '',
+      og_image: article.ogImage || article.image,
+      keywords: article.keywords || [],
+      views_count: article.viewsCount || 0,
+      likes_count: article.likesCount || 0,
+      tags: article.tags || [],
+      og_title: article.ogTitle || '',
+      og_description: article.ogDescription || '',
+      robots: article.robots || 'index,follow',
+      page_type: article.pageType || 'Article',
+      featured: article.featured === true,
+    };
+
+    let { error } = await supabase.from('insight_articles').upsert(row);
+
+    // If the newer SEO columns haven't been added to the database yet
+    // (see doc/supabase_insight_seo_fields.sql), save everything else
+    // instead of failing the whole post.
+    if (error && (error.code === 'PGRST204' || /column/i.test(error.message))) {
+      console.warn('Saving without newer SEO fields. Run doc/supabase_insight_seo_fields.sql in Supabase:', error.message);
+      for (const col of NEW_SEO_COLUMNS) delete row[col];
+      ({ error } = await supabase.from('insight_articles').upsert(row));
+    }
+
     if (error) {
       console.error('Error saving blog post:', error.message);
       throw error;

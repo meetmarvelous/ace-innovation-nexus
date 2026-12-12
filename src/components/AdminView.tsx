@@ -12,7 +12,7 @@ import {
   getInsightArticles, saveInsightArticle, deleteInsightArticle, toggleInsightVisibility,
   getCaseStudies, saveCaseStudy, deleteCaseStudy, toggleCaseStudyVisibility
 } from '../lib/dataService';
-import { CaseStudy, InsightArticle, AssociatedOrganization } from '../types';
+import { CaseStudy, InsightArticle, InsightPageType, AssociatedOrganization, ROBOTS_OPTIONS } from '../types';
 import { triggerHaptic } from '../utils/haptics';
 import { formatExternalUrl } from '../utils/urlFormatter';
 
@@ -215,7 +215,12 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
       metaDescription: editInsight.metaDescription || editInsight.summary,
       canonicalUrl: editInsight.canonicalUrl || '',
       ogImage: editInsight.ogImage || editInsight.image || '',
-      keywords: editInsight.keywords || [],
+      ogTitle: editInsight.ogTitle || '',
+      ogDescription: editInsight.ogDescription || '',
+      robots: editInsight.robots || 'index,follow',
+      pageType: editInsight.pageType || 'Article',
+      featured: editInsight.featured === true,
+      keywords: (editInsight.keywords || []).map(k => k.trim()).filter(Boolean),
       viewsCount: editInsight.viewsCount || 0,
       likesCount: editInsight.likesCount || 0,
       tags: editInsight.tags || [],
@@ -757,6 +762,12 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
                   published: false,
                   metaTitle: '',
                   metaDescription: '',
+                  ogTitle: '',
+                  ogDescription: '',
+                  canonicalUrl: '',
+                  robots: 'index,follow',
+                  pageType: 'Article',
+                  featured: false,
                   keywords: []
                 })}
                 className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#004aad] hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs shrink-0"
@@ -784,6 +795,11 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
                         <span className="text-[10px] font-bold font-mono text-[#004aad] uppercase bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-md border border-slate-200 shadow-xs">
                           {art.category}
                         </span>
+                        {art.featured && (
+                          <span className="text-[10px] font-bold font-mono text-amber-700 uppercase bg-amber-50/95 px-2.5 py-1 rounded-md border border-amber-200 shadow-xs">
+                            Featured
+                          </span>
+                        )}
                       </div>
                       <div className="absolute top-2.5 right-2.5">
                         <button
@@ -882,6 +898,33 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
                   </button>
                 </div>
 
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Page Type</label>
+                    <select
+                      value={editInsight.pageType || 'Article'}
+                      onChange={e => setEditInsight({ ...editInsight, pageType: e.target.value as InsightPageType })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 cosmic-input bg-white"
+                    >
+                      {(['Article', 'Guide', 'Checklist', 'News', 'Case Study'] as InsightPageType[]).map(t => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <label className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer sm:mt-5">
+                    <span>
+                      <span className="font-bold text-slate-800 block">Feature at top</span>
+                      <span className="text-[11px] text-slate-500">Pin this post above the others</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={editInsight.featured === true}
+                      onChange={e => setEditInsight({ ...editInsight, featured: e.target.checked })}
+                      className="h-4 w-4 accent-[#004aad]"
+                    />
+                  </label>
+                </div>
+
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Post Title *</label>
                   <input
@@ -941,20 +984,20 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Card Summary Text *</label>
+                  <label className="block font-bold text-slate-700 mb-1">Excerpt * <span className="font-normal text-slate-400">(shown on blog cards)</span></label>
                   <textarea
                     required
                     rows={2}
                     value={editInsight.summary || ''}
                     onChange={e => setEditInsight({ ...editInsight, summary: e.target.value })}
-                    placeholder="Short summary displayed on cards..."
+                    placeholder="One or two sentences that make people want to read the post..."
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 cosmic-input"
                   />
                 </div>
 
                 {/* Cover Image with Live Preview */}
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Cover Image URL</label>
+                  <label className="block font-bold text-slate-700 mb-1">Header Image URL</label>
                   <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
                     <input
                       type="text"
@@ -992,28 +1035,135 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
                   />
                 </div>
 
-                {/* SEO Accordion / Fields */}
+                {/* SEO & Social Fields */}
+                {(() => {
+                  const slugPreview = editInsight.slug || (editInsight.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                  const seoTitle = editInsight.metaTitle || editInsight.title || '';
+                  const seoDesc = editInsight.metaDescription || editInsight.summary || '';
+                  const counter = (len: number, max: number) => (
+                    <span className={`font-mono text-[10px] ${len === 0 ? 'text-slate-400' : len > max ? 'text-red-600 font-bold' : 'text-emerald-600'}`}>
+                      {len}/{max}
+                    </span>
+                  );
+                  return (
+                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#004aad] font-mono">
+                        Search Engine Optimization (SEO)
+                      </div>
+
+                      {/* Google snippet preview */}
+                      <div className="rounded-xl bg-white border border-slate-200 p-3">
+                        <div className="text-[10px] font-mono text-slate-400 mb-1">Google preview</div>
+                        <div className="text-[11px] text-slate-500 truncate">aceinnovationnexus.com › blog › {slugPreview || 'your-post'}</div>
+                        <div className="text-[15px] text-[#1a0dab] leading-snug truncate">{seoTitle || 'SEO title'}</div>
+                        <div className="text-[12px] text-slate-600 line-clamp-2">{seoDesc || 'SEO description'}</div>
+                      </div>
+
+                      <div>
+                        <label className="flex justify-between font-bold text-slate-700 mb-1">
+                          <span>SEO Title <span className="font-normal text-slate-400">(defaults to post title)</span></span>
+                          {counter((editInsight.metaTitle || '').length, 60)}
+                        </label>
+                        <input
+                          type="text"
+                          value={editInsight.metaTitle || ''}
+                          onChange={e => setEditInsight({ ...editInsight, metaTitle: e.target.value })}
+                          placeholder="Keep under 60 characters, main keyword first"
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 cosmic-input"
+                        />
+                      </div>
+                      <div>
+                        <label className="flex justify-between font-bold text-slate-700 mb-1">
+                          <span>SEO Description <span className="font-normal text-slate-400">(defaults to excerpt)</span></span>
+                          {counter((editInsight.metaDescription || '').length, 160)}
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={editInsight.metaDescription || ''}
+                          onChange={e => setEditInsight({ ...editInsight, metaDescription: e.target.value })}
+                          placeholder="120-160 characters. Say what the reader gets and include the main keyword."
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 cosmic-input"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          Keywords <span className="font-normal text-slate-400">(comma-separated)</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={(editInsight.keywords || []).join(', ')}
+                          onChange={e => setEditInsight({ ...editInsight, keywords: e.target.value.split(',').map(k => k.trimStart()) })}
+                          placeholder="digital marketing Nigeria, SEO Ibadan, social media ads"
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-200 cosmic-input"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className="block font-bold text-slate-700 mb-1">
+                            Canonical URL <span className="font-normal text-slate-400">(leave blank for this page)</span>
+                          </label>
+                          <input
+                            type="url"
+                            value={editInsight.canonicalUrl || ''}
+                            onChange={e => setEditInsight({ ...editInsight, canonicalUrl: e.target.value })}
+                            placeholder={`https://www.aceinnovationnexus.com/blog/${slugPreview || 'your-post'}`}
+                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 cosmic-input font-mono text-[11px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Robots</label>
+                          <select
+                            value={editInsight.robots || 'index,follow'}
+                            onChange={e => setEditInsight({ ...editInsight, robots: e.target.value })}
+                            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 cosmic-input bg-white font-mono text-[11px]"
+                          >
+                            {ROBOTS_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#004aad] font-mono">
-                    Search Engine Optimization (SEO)
+                    Social Sharing (Open Graph)
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Meta Title</label>
+                    <label className="flex justify-between font-bold text-slate-700 mb-1">
+                      <span>Open Graph Title <span className="font-normal text-slate-400">(defaults to SEO title)</span></span>
+                      <span className={`font-mono text-[10px] ${(editInsight.ogTitle || '').length > 90 ? 'text-red-600 font-bold' : 'text-slate-400'}`}>{(editInsight.ogTitle || '').length}/90</span>
+                    </label>
                     <input
                       type="text"
-                      value={editInsight.metaTitle || ''}
-                      onChange={e => setEditInsight({ ...editInsight, metaTitle: e.target.value })}
-                      placeholder="Optimized page title for Google search"
+                      value={editInsight.ogTitle || ''}
+                      onChange={e => setEditInsight({ ...editInsight, ogTitle: e.target.value })}
+                      placeholder="Title shown when shared on WhatsApp, Facebook, LinkedIn and X"
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-200 cosmic-input"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Meta Description</label>
+                    <label className="flex justify-between font-bold text-slate-700 mb-1">
+                      <span>Open Graph Description <span className="font-normal text-slate-400">(defaults to SEO description)</span></span>
+                      <span className={`font-mono text-[10px] ${(editInsight.ogDescription || '').length > 200 ? 'text-red-600 font-bold' : 'text-slate-400'}`}>{(editInsight.ogDescription || '').length}/200</span>
+                    </label>
                     <textarea
                       rows={2}
-                      value={editInsight.metaDescription || ''}
-                      onChange={e => setEditInsight({ ...editInsight, metaDescription: e.target.value })}
-                      placeholder="150-160 characters summary for Google search snippet"
+                      value={editInsight.ogDescription || ''}
+                      onChange={e => setEditInsight({ ...editInsight, ogDescription: e.target.value })}
+                      placeholder="A short, inviting line for social shares"
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 cosmic-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Open Graph Image URL <span className="font-normal text-slate-400">(defaults to header image, ideally 1200×630)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={editInsight.ogImage || ''}
+                      onChange={e => setEditInsight({ ...editInsight, ogImage: e.target.value })}
+                      placeholder="https://..."
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-200 cosmic-input"
                     />
                   </div>

@@ -64,6 +64,10 @@ export interface RegionPartner {
   };
 }
 
+export type InsightPageType = 'Article' | 'Guide' | 'News' | 'Case Study' | 'Checklist';
+
+export const ROBOTS_OPTIONS = ['index,follow', 'noindex,follow', 'index,nofollow', 'noindex,nofollow'] as const;
+
 export interface InsightArticle {
   id: string;
   title: string;
@@ -82,6 +86,15 @@ export interface InsightArticle {
   metaDescription?: string;
   canonicalUrl?: string;
   ogImage?: string;
+  /** Open Graph / social share title (falls back to metaTitle, then title). */
+  ogTitle?: string;
+  /** Open Graph / social share description (falls back to metaDescription). */
+  ogDescription?: string;
+  /** Robots directive, e.g. "index,follow". */
+  robots?: string;
+  pageType?: InsightPageType;
+  /** Pin this post to the top of the blog listing. */
+  featured?: boolean;
   keywords?: string[];
   viewsCount?: number;
   likesCount?: number;
