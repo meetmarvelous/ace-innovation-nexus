@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, Instagram, Mail, MapPin, Phone, Linkedin, Twitter, Sparkles, X } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
+import { TAB_PATHS, isModifiedClick } from '../seo';
 
 interface FooterProps {
   currentTab?: string;
@@ -26,7 +27,7 @@ export default function Footer({ currentTab, setCurrentTab, openContactModal }: 
   };
 
   const officeHubs = [
-    { city: "Ibadan, Nigeria", role: "Headquarters", address: "Ace Innovation Nexus, Jericho, Ibadan" }
+    { city: "Ibadan, Nigeria", role: "Headquarters", address: "Jericho, Ibadan, Oyo State, Nigeria" }
   ];
 
   const shouldShowTopCta = !['about', 'onepercent', 'acedemy'].includes(currentTab || '');
@@ -98,7 +99,9 @@ export default function Footer({ currentTab, setCurrentTab, openContactModal }: 
             <div className="flex items-center gap-2.5">
               <img
                 src="/images/2.svg"
-                alt="AN"
+                alt="Ace Innovation Nexus logo"
+                width={36}
+                height={36}
                 className="h-9 w-9 object-contain"
               />
               <div>
@@ -117,9 +120,10 @@ export default function Footer({ currentTab, setCurrentTab, openContactModal }: 
               <a
                 href="https://www.instagram.com/aceinnovationnexusofficial"
                 target="_blank"
-                rel="noreferrer referrer"
+                rel="noopener noreferrer me"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition-all hover:text-[#004aad] hover:border-[#004aad]/40 hover:bg-blue-50 haptic-press"
                 title="Instagram Profile"
+                aria-label="Ace Innovation Nexus on Instagram"
               >
                 <Instagram className="h-5 w-5" />
               </a>
@@ -127,7 +131,7 @@ export default function Footer({ currentTab, setCurrentTab, openContactModal }: 
               {/* <a
                 href="https://www.linkedin.com/in/ace-innovation-nexus-0210b0441"
                 target="_blank"
-                rel="noreferrer referrer"
+                rel="noopener noreferrer me"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition-all hover:text-[#004aad] hover:border-[#004aad]/40 hover:bg-blue-50 haptic-press"
                 title="LinkedIn Page"
               >
@@ -136,9 +140,10 @@ export default function Footer({ currentTab, setCurrentTab, openContactModal }: 
               <a
                 href="https://x.com/aceinnovation01"
                 target="_blank"
-                rel="noreferrer referrer"
+                rel="noopener noreferrer me"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition-all hover:text-[#004aad] hover:border-[#004aad]/40 hover:bg-blue-50 haptic-press"
-                title="Twitter Page"
+                title="X (Twitter) Profile"
+                aria-label="Ace Innovation Nexus on X (Twitter)"
               >
                 <Twitter className="h-5 w-5" />
               </a>
@@ -150,22 +155,22 @@ export default function Footer({ currentTab, setCurrentTab, openContactModal }: 
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">Quick Links</h3>
             <ul className="mt-6 space-y-3.5 text-sm font-medium">
               <li>
-                <button onClick={() => handleNavClick('home')} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">Home</button>
+                <a href={TAB_PATHS['home']} onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); handleNavClick('home'); }} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">Home</a>
               </li>
               <li>
-                <button onClick={() => handleNavClick('about')} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">About Us</button>
+                <a href={TAB_PATHS['about']} onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); handleNavClick('about'); }} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">About Us</a>
               </li>
               <li>
-                <button onClick={() => handleNavClick('services')} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">Our Work</button>
+                <a href={TAB_PATHS['services']} onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); handleNavClick('services'); }} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">Our Work</a>
               </li>
               <li>
-                <button onClick={() => handleNavClick('network')} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">Associated Brands</button>
+                <a href={TAB_PATHS['network']} onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); handleNavClick('network'); }} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">Associated Brands</a>
               </li>
               <li>
-                <button onClick={() => handleNavClick('onepercent')} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">1% Club</button>
+                <a href={TAB_PATHS['onepercent']} onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); handleNavClick('onepercent'); }} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">1% Club</a>
               </li>
               <li>
-                <button onClick={() => handleNavClick('acedemy')} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">ACEDEMY</button>
+                <a href={TAB_PATHS['acedemy']} onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); handleNavClick('acedemy'); }} className="text-slate-600 hover:text-[#004aad] transition-colors haptic-press">ACEDEMY</a>
               </li>
             </ul>
           </div>
@@ -182,10 +187,24 @@ export default function Footer({ currentTab, setCurrentTab, openContactModal }: 
                     <span className="text-[10px] font-semibold uppercase font-mono block tracking-wider mt-0.5 gradient-text">
                       {hub.role}
                     </span>
-                    <p className="text-[12px] text-slate-500 mt-0.5">{hub.address}</p>
+                    <address className="not-italic text-[12px] text-slate-500 mt-0.5">{hub.address}</address>
                   </div>
                 </div>
               ))}
+              <div className="flex gap-3">
+                <Phone className="h-5 w-5 text-[#004aad] shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-sm font-bold text-slate-800">Phone / WhatsApp</h4>
+                  <a href="tel:+2348133915634" className="text-[12px] text-slate-500 hover:text-[#004aad] transition-colors">+234 813 391 5634</a>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <Mail className="h-5 w-5 text-[#004aad] shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-sm font-bold text-slate-800">Email</h4>
+                  <a href="mailto:aceinnovationnexus@gmail.com" className="text-[12px] text-slate-500 hover:text-[#004aad] transition-colors">aceinnovationnexus@gmail.com</a>
+                </div>
+              </div>
             </div>
           </div>
 

@@ -7,6 +7,7 @@ import FloatingGuide from './components/FloatingGuide.tsx';
 import ParticleField from './components/ParticleField.tsx';
 import ContactModal from './components/ContactModal.tsx';
 import { triggerHaptic } from './utils/haptics.ts';
+import { TAB_PATHS } from './seo.ts';
 import './index.css';
 
 function WorkApp() {
@@ -14,7 +15,7 @@ function WorkApp() {
 
   const navigateToHome = (tab: string) => {
     // Redirect standalone nav clicks back to the main app homepage
-    window.location.href = tab === 'home' ? '/' : `/#${tab}`;
+    window.location.href = TAB_PATHS[tab] || '/';
   };
 
   return (

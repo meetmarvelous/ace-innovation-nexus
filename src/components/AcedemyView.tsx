@@ -111,6 +111,10 @@ export default function AcedemyView() {
               <img
                 src="/logos/acedemy.jpg"
                 alt="ACEDEMY Official Logo"
+                width={640}
+                height={640}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-contain"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = '/images/2.svg';

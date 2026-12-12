@@ -185,7 +185,11 @@ export default function NetworkView({ openContactModal }: NetworkViewProps) {
                     <div className="h-16 w-16 rounded-2xl p-2.5 flex items-center justify-center bg-slate-50 border border-slate-200 shadow-xs group-hover:border-[#004aad]/40 transition-colors">
                       <img
                         src={org.logo}
-                        alt={org.name}
+                        alt={`${org.name} logo`}
+                        width={160}
+                        height={160}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-contain"
                         onError={(e) => {
                           // Fallback to placeholder SVG if image load fails

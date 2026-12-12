@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Send, CheckCircle2, Shield, Sparkles, X } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { trackLead } from '../lib/analytics';
 
 interface ContactModalProps {
   isOpen: boolean;
@@ -48,6 +49,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
     setTimeout(() => {
       setContactLoading(false);
       setContactSuccess(true);
+      trackLead(`consultation:${clientChallenge}`);
       triggerHaptic([30, 60, 30, 60, 30]);
     }, 800);
   };

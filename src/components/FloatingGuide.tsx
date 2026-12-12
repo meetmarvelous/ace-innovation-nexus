@@ -246,8 +246,12 @@ export default function FloatingGuide({ currentTab }: FloatingGuideProps) {
                 }}
               />
               <img
-                src="/images/founder-guide.png"
+                src="/images/founder-guide.webp"
                 alt="Savvy - Your AI Guide"
+                width={512}
+                height={512}
+                loading="lazy"
+                decoding="async"
                 className="relative z-10 w-full h-full object-cover object-top rounded-2xl"
                 style={{ filter: 'drop-shadow(0 0 10px rgba(139, 92, 246, 0.3))' }}
               />

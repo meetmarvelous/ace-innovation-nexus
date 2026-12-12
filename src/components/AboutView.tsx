@@ -112,8 +112,12 @@ export default function AboutView({ openContactModal }: AboutViewProps) {
           <div className="relative">
             <div className="relative rounded-2xl p-2 cosmic-card">
               <img
-                src="/images/team-characters.png"
+                src="/images/team-characters.webp"
                 alt="Ace Innovation Nexus Team"
+                width={620}
+                height={1024}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-auto object-cover rounded-xl"
               />
             </div>
@@ -202,6 +206,10 @@ export default function AboutView({ openContactModal }: AboutViewProps) {
                       referrerPolicy="no-referrer"
                       src={activePartner.logo}
                       alt={activePartner.country}
+                      width={160}
+                      height={160}
+                      loading="lazy"
+                      decoding="async"
                       className="max-h-full max-w-full object-contain"
                     />
                   </div>
@@ -367,6 +375,10 @@ export default function AboutView({ openContactModal }: AboutViewProps) {
                     referrerPolicy="no-referrer"
                     src={member.avatar}
                     alt={member.name}
+                    width={64}
+                    height={64}
+                    loading="lazy"
+                    decoding="async"
                     className="h-16 w-16 rounded-xl object-cover border border-slate-200"
                   />
                   <div>
@@ -394,6 +406,10 @@ export default function AboutView({ openContactModal }: AboutViewProps) {
                       referrerPolicy="no-referrer"
                       src={activeLeader.avatar}
                       alt={activeLeader.name}
+                      width={56}
+                      height={56}
+                      loading="lazy"
+                      decoding="async"
                       className="h-14 w-14 rounded-2xl object-cover border border-slate-200 shadow-xs shrink-0"
                     />
                     <div>

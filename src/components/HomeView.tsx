@@ -74,20 +74,22 @@ export default function HomeView({ setCurrentTab, openContactModal }: HomeViewPr
               </span>
 
               <div className="perspective-container">
-                <KineticText
-                  text="Helping Brands"
-                  as="h1"
-                  variant="reveal"
-                  className="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl lg:text-6xl font-display leading-[1.1]"
-                  delay={0.2}
-                />
-                <KineticText
-                  text="Grow, Connect & Scale"
-                  as="h1"
-                  variant="shimmer"
-                  className="text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl font-display leading-[1.1] mt-1"
-                  delay={0.8}
-                />
+                <h1 className="m-0">
+                  <KineticText
+                    text="Helping Brands"
+                    as="span"
+                    variant="reveal"
+                    className="block text-4xl font-black tracking-tight text-slate-900 sm:text-5xl lg:text-6xl font-display leading-[1.1]"
+                    delay={0.2}
+                  />
+                  <KineticText
+                    text="Grow, Connect & Scale"
+                    as="span"
+                    variant="shimmer"
+                    className="block text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl font-display leading-[1.1] mt-1"
+                    delay={0.8}
+                  />
+                </h1>
               </div>
 
               <p className="max-w-xl text-lg text-slate-600 leading-relaxed font-sans" style={{ animation: 'fade-in-up 0.8s ease 1s forwards', opacity: 0 }}>
@@ -158,8 +160,12 @@ export default function HomeView({ setCurrentTab, openContactModal }: HomeViewPr
                 }}
               >
                 <img
-                  src="/images/hero-character.png"
-                  alt="Savvy - CEO & Founder"
+                  src="/images/hero-character.webp"
+                  alt="Savvy, the Ace Innovation Nexus guide character"
+                  width={896}
+                  height={896}
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full max-w-md h-auto object-contain rounded-2xl"
                 />
               </div>
@@ -278,7 +284,11 @@ export default function HomeView({ setCurrentTab, openContactModal }: HomeViewPr
                     <img
                       referrerPolicy="no-referrer"
                       src={project.image}
-                      alt={project.client}
+                      alt={`${project.client} case study`}
+                      width={1024}
+                      height={1024}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute top-3 left-3 rounded-lg px-2.5 py-1 text-[10px] font-bold text-slate-800 uppercase tracking-wider font-mono glass-panel border border-slate-200 shadow-xs">

@@ -1,29 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import HomeView from './components/HomeView';
-import AboutView from './components/AboutView';
-import PartnershipsView from './components/PartnershipsView';
-import WorkView from './components/WorkView';
-import NetworkView from './components/NetworkView';
-import AdminView from './components/AdminView';
-import OnePercentView from './components/OnePercentView';
-import AcedemyView from './components/AcedemyView';
+const AboutView = lazy(() => import('./components/AboutView'));
+const PartnershipsView = lazy(() => import('./components/PartnershipsView'));
+const WorkView = lazy(() => import('./components/WorkView'));
+const NetworkView = lazy(() => import('./components/NetworkView'));
+const AdminView = lazy(() => import('./components/AdminView'));
+const OnePercentView = lazy(() => import('./components/OnePercentView'));
+const AcedemyView = lazy(() => import('./components/AcedemyView'));
 import FloatingGuide from './components/FloatingGuide';
 import ParticleField from './components/ParticleField';
 import ContactModal from './components/ContactModal';
 import { triggerHaptic } from './utils/haptics';
-
-const TAB_PATHS: Record<string, string> = {
-  home: '/',
-  about: '/about',
-  services: '/our-work',
-  network: '/associated-brands',
-  onepercent: '/1-percent-club',
-  acedemy: '/acedemy',
-  partnerships: '/partnerships',
-  admin: '/admin',
-};
+import { TAB_PATHS, applyRouteMeta } from './seo';
+import { initAnalytics, trackPageView } from './lib/analytics';
 
 const PATH_TO_TAB: Record<string, string> = {
   '/': 'home',
@@ -64,6 +55,16 @@ export default function App() {
     }
   };
 
+  // Keep title, description, canonical and social tags in sync with the active view
+  useEffect(() => {
+    applyRouteMeta(currentTab);
+    trackPageView();
+  }, [currentTab]);
+
+  useEffect(() => {
+    initAnalytics();
+  }, []);
+
   useEffect(() => {
     const syncFromUrl = () => {
       setCurrentTabState(resolveTabFromLocation());
@@ -80,6 +81,7 @@ export default function App() {
   if (currentTab === 'admin') {
     return (
       <div className="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased relative selection:bg-[#004aad] selection:text-white">
+        <Suspense fallback={<div className="min-h-screen" />}>
         <AdminView
           onBackToWebsite={() => {
             triggerHaptic(15);
@@ -87,6 +89,7 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         />
+        </Suspense>
       </div>
     );
   }
@@ -106,6 +109,7 @@ export default function App() {
 
       {/* Main Screen Router Render */}
       <main className="flex-grow relative z-10">
+        <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
         {currentTab === 'home' && (
           <HomeView
             setCurrentTab={navigateToTab}
@@ -122,6 +126,7 @@ export default function App() {
         )}
         {currentTab === 'onepercent' && <OnePercentView />}
         {currentTab === 'acedemy' && <AcedemyView />}
+        </Suspense>
       </main>
 
       {/* Footer element */}

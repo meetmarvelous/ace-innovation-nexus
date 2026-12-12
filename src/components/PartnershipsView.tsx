@@ -147,6 +147,10 @@ export default function PartnershipsView() {
                       referrerPolicy="no-referrer"
                       src={activePartner.logo}
                       alt={activePartner.country}
+                      width={160}
+                      height={160}
+                      loading="lazy"
+                      decoding="async"
                       className="max-h-full max-w-full object-contain"
                     />
                   </div>

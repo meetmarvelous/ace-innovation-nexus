@@ -64,7 +64,7 @@ export const caseStudies: CaseStudy[] = [
     description: "Emerging market merchants struggled with slow, high-fee cross-border transactions, leading to 45% cart abandonment. They needed a lightweight, secure app that could operate on low-bandwidth networks.",
     challenge: "Emerging market merchants struggled with slow, high-fee cross-border transactions, leading to 45% cart abandonment. They needed a lightweight, secure app that could operate on low-bandwidth networks.",
     solution: "We designed a custom micro-banking app using modern react-native interfaces, supported by an optimized API layer that compresses payload size by 70%. Integrated real-time offline payment confirmations via SMS fallback.",
-    image: "/images/zenith_fintech_mockup.png",
+    image: "/images/zenith_fintech_mockup.webp",
     metrics: [
       { label: "Transaction Volume", value: "₦34B+", subtext: "Within 10 months" },
       { label: "Active Users", value: "250k+", subtext: "Daily active merchants" },
@@ -82,7 +82,7 @@ export const caseStudies: CaseStudy[] = [
     description: "Kola Apparel had premium artisan garments but struggled to convey value online. Their digital presence felt localized and failed to convert international visitors.",
     challenge: "Kola Apparel had premium artisan garments but struggled to convey value online. Their digital presence felt localized and failed to convert international visitors.",
     solution: "We engineered a clean, high-fashion brand identity, shot custom product commercials, and built an optimized international checkout funnel with multi-currency support and tailored SEO.",
-    image: "/images/kola_apparel_branding.png",
+    image: "/images/kola_apparel_branding.webp",
     metrics: [
       { label: "E-Commerce Conversions", value: "18.5%", subtext: "Up from 2.1%" },
       { label: "Social Impressions", value: "3.2M+", subtext: "During launch week" },
@@ -100,7 +100,7 @@ export const caseStudies: CaseStudy[] = [
     description: "High upfront installation costs and limited solar awareness meant Eko Solar struggled to close deals, spending too much on cold sales outreach.",
     challenge: "High upfront installation costs and limited solar awareness meant Eko Solar struggled to close deals, spending too much on cold sales outreach.",
     solution: "Developed educational video funnels explaining savings, created a simple solar sizing web calculator, and ran targeted lead-generation social ads that pre-qualified leads before sales calls.",
-    image: "/images/eko_solar_dashboard.png",
+    image: "/images/eko_solar_dashboard.webp",
     metrics: [
       { label: "Return on Ad Spend", value: "4.5x", subtext: "Verified ROAS" },
       { label: "Qualified Leads", value: "12,000+", subtext: "With verified contact info" },

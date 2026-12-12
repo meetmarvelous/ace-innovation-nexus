@@ -117,7 +117,7 @@ export default function WorkView() {
       <div className="hidden print-header text-left">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="print-title">ACE INNOVATION NEXUS</h1>
+            <p className="print-title">ACE INNOVATION NEXUS</p>
             <p className="text-sm text-slate-500 uppercase tracking-widest font-mono">Case Study Portfolio Deck</p>
           </div>
           <div className="text-right text-xs font-mono text-slate-400">
@@ -249,7 +249,11 @@ export default function WorkView() {
                   <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-slate-100">
                     <img
                       src={project.image}
-                      alt={project.client}
+                      alt={`${project.client} case study`}
+                      width={1024}
+                      height={1024}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="absolute top-3 left-3 rounded-lg px-2.5 py-1 text-[9px] font-bold text-slate-800 uppercase tracking-widest font-mono glass-panel border border-slate-200 shadow-xs print-badge">
@@ -367,7 +371,10 @@ export default function WorkView() {
             <div className="relative w-full h-[50vh] overflow-hidden rounded-3xl bg-slate-100 border border-slate-200 shadow-md">
               <img
                 src={selectedProject.image}
-                alt={selectedProject.client}
+                alt={`${selectedProject.client} case study`}
+                width={1024}
+                height={1024}
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>

@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { TAB_PATHS, isModifiedClick } from '../seo';
 
 interface HeaderProps {
   currentTab: string;
@@ -37,14 +38,18 @@ export default function Header({ currentTab, setCurrentTab, openContactModal }: 
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 sm:px-8">
         
         {/* Brand Logo */}
-        <button
+        <a
           id="brand-logo-btn"
-          onClick={() => handleNavClick('home')}
+          href="/"
+          aria-label="Ace Innovation Nexus home"
+          onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); handleNavClick('home'); }}
           className="group flex items-center gap-2.5 text-left focus:outline-none haptic-press"
         >
           <img
             src="/images/2.svg"
-            alt="AN"
+            alt="Ace Innovation Nexus logo"
+            width={40}
+            height={40}
             className="h-10 w-10 object-contain transition-transform group-hover:scale-105"
           />
           <div>
@@ -55,17 +60,19 @@ export default function Header({ currentTab, setCurrentTab, openContactModal }: 
               NEXUS
             </div>
           </div>
-        </button>
+        </a>
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-1" aria-label="Main Navigation">
           {navItems.map((item) => {
             const isActive = currentTab === item.id;
             return (
-              <button
+              <a
                 key={item.id}
                 id={`nav-item-${item.id}`}
-                onClick={() => handleNavClick(item.id)}
+                href={TAB_PATHS[item.id] || '/'}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); handleNavClick(item.id); }}
                 className={`relative px-4 py-2 text-sm font-semibold transition-all duration-300 rounded-lg haptic-press ${
                   isActive
                     ? 'text-[#004aad] bg-blue-50/80 shadow-xs'
@@ -79,7 +86,7 @@ export default function Header({ currentTab, setCurrentTab, openContactModal }: 
                     style={{ background: '#004aad' }}
                   />
                 )}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -124,10 +131,12 @@ export default function Header({ currentTab, setCurrentTab, openContactModal }: 
           {navItems.map((item) => {
             const isActive = currentTab === item.id;
             return (
-              <button
+              <a
                 key={item.id}
                 id={`mobile-nav-item-${item.id}`}
-                onClick={() => handleNavClick(item.id)}
+                href={TAB_PATHS[item.id] || '/'}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); handleNavClick(item.id); }}
                 className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-base font-semibold transition-colors haptic-press ${
                   isActive
                     ? 'bg-blue-50 text-[#004aad]'
@@ -136,7 +145,7 @@ export default function Header({ currentTab, setCurrentTab, openContactModal }: 
               >
                 {item.label}
                 <div className={`h-1.5 w-1.5 rounded-full ${isActive ? 'bg-[#004aad]' : 'bg-transparent'}`} />
-              </button>
+              </a>
             );
           })}
           <div className="mt-4 border-t border-slate-200 pt-6">

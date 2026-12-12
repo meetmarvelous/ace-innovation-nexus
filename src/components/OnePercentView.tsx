@@ -19,20 +19,22 @@ export default function OnePercentView() {
           </span>
 
           <div className="mt-6">
-            <KineticText
-              text="Welcome to the"
-              as="h1"
-              variant="reveal"
-              className="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl lg:text-6xl font-display leading-[1.1]"
-              delay={0.2}
-            />
-            <KineticText
-              text="1% Club"
-              as="h1"
-              variant="shimmer"
-              className="text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl font-display leading-[1.1] mt-1"
-              delay={0.8}
-            />
+            <h1 className="m-0">
+              <KineticText
+                text="Welcome to the"
+                as="span"
+                variant="reveal"
+                className="block text-4xl font-black tracking-tight text-slate-900 sm:text-5xl lg:text-6xl font-display leading-[1.1]"
+                delay={0.2}
+              />
+              <KineticText
+                text="1% Club"
+                as="span"
+                variant="shimmer"
+                className="block text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl font-display leading-[1.1] mt-1"
+                delay={0.8}
+              />
+            </h1>
           </div>
 
           <div className="mt-6 max-w-2xl mx-auto space-y-4 text-base sm:text-lg text-slate-700 leading-relaxed font-sans" style={{ animation: 'fade-in-up 0.8s ease 1s forwards', opacity: 0 }}>
