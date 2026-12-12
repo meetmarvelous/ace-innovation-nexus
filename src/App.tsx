@@ -9,11 +9,12 @@ const NetworkView = lazy(() => import('./components/NetworkView'));
 const AdminView = lazy(() => import('./components/AdminView'));
 const OnePercentView = lazy(() => import('./components/OnePercentView'));
 const AcedemyView = lazy(() => import('./components/AcedemyView'));
+const BlogPostView = lazy(() => import('./components/BlogPostView'));
 import FloatingGuide from './components/FloatingGuide';
 import ParticleField from './components/ParticleField';
 import ContactModal from './components/ContactModal';
 import { triggerHaptic } from './utils/haptics';
-import { TAB_PATHS, applyRouteMeta } from './seo';
+import { TAB_PATHS, applyRouteMeta, clearArticleMeta } from './seo';
 import { initAnalytics, trackPageView } from './lib/analytics';
 
 const PATH_TO_TAB: Record<string, string> = {
@@ -39,6 +40,7 @@ function resolveTabFromLocation(): string {
     return hash === 'careers' ? 'network' : hash;
   }
   const normalizedPath = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  if (/^\/blog\/[^/]+$/.test(normalizedPath)) return 'blogpost';
   return PATH_TO_TAB[normalizedPath] || 'home';
 }
 
@@ -57,6 +59,9 @@ export default function App() {
 
   // Keep title, description, canonical and social tags in sync with the active view
   useEffect(() => {
+    // Blog posts set their own meta and page view once the post has loaded
+    if (currentTab === 'blogpost') return;
+    clearArticleMeta();
     applyRouteMeta(currentTab);
     trackPageView();
   }, [currentTab]);
@@ -126,6 +131,12 @@ export default function App() {
         )}
         {currentTab === 'onepercent' && <OnePercentView />}
         {currentTab === 'acedemy' && <AcedemyView />}
+        {currentTab === 'blogpost' && (
+          <BlogPostView
+            slug={decodeURIComponent(window.location.pathname.replace(/\/+$/, '').split('/').pop() || '')}
+            onBack={() => { navigateToTab('home'); window.scrollTo({ top: 0 }); }}
+          />
+        )}
         </Suspense>
       </main>
 

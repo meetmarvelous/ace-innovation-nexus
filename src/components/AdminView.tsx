@@ -14,6 +14,8 @@ import {
 } from '../lib/dataService';
 import { CaseStudy, InsightArticle, InsightPageType, AssociatedOrganization, ROBOTS_OPTIONS } from '../types';
 import { triggerHaptic } from '../utils/haptics';
+import AnalyticsDashboard from './admin/AnalyticsDashboard';
+import { applyAdminTrackingDefault } from '../lib/siteTracker';
 import { formatExternalUrl } from '../utils/urlFormatter';
 
 interface ContactSubmission {
@@ -34,7 +36,7 @@ interface AdminViewProps {
 }
 
 export default function AdminView({ onBackToWebsite }: AdminViewProps) {
-  const [activeTab, setActiveTab] = useState<'insights' | 'organizations' | 'case-studies' | 'submissions'>('insights');
+  const [activeTab, setActiveTab] = useState<'analytics' | 'insights' | 'organizations' | 'case-studies' | 'submissions'>('analytics');
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -97,6 +99,12 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
   useEffect(() => {
     loadAllData();
   }, [loadAllData]);
+
+  // Don't count the admin's own browsing in analytics (once per browser; can be
+  // switched back on from the Analytics tab).
+  useEffect(() => {
+    if (isAuthenticated) applyAdminTrackingDefault();
+  }, [isAuthenticated]);
 
   // Session Check & Invitation Token Detection
   useEffect(() => {
@@ -684,6 +692,18 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
         {/* CMS TABS NAVIGATION BAR */}
         <div className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto no-scrollbar w-full">
           <button
+            onClick={() => { triggerHaptic(10); setActiveTab('analytics'); }}
+            className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all haptic-press ${
+              activeTab === 'analytics'
+                ? 'bg-[#004aad] text-white shadow-sm'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4" />
+            <span>Analytics</span>
+          </button>
+
+          <button
             onClick={() => { triggerHaptic(10); setActiveTab('insights'); }}
             className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all haptic-press ${
               activeTab === 'insights'
@@ -731,6 +751,11 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
             <span>Inquiries ({submissions.length})</span>
           </button>
         </div>
+
+        {/* TAB 0: WEBSITE ANALYTICS */}
+        {activeTab === 'analytics' && (
+          <AnalyticsDashboard posts={insightList} submissions={submissions} />
+        )}
 
         {/* TAB 1: BLOG POSTS / INSIGHT ARTICLES CMS */}
         {activeTab === 'insights' && (
@@ -821,7 +846,9 @@ export default function AdminView({ onBackToWebsite }: AdminViewProps) {
                     <div>
                       <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1">
                         <span>{art.date} &bull; {art.readTime}</span>
-                        <span>/{art.slug || art.id}</span>
+                        {art.published
+                          ? <a href={`/blog/${art.slug || art.id}`} target="_blank" rel="noopener noreferrer" className="text-[#004aad] hover:underline">/blog/{art.slug || art.id} ↗</a>
+                          : <span>/blog/{art.slug || art.id}</span>}
                       </div>
                       <h3 className="text-sm sm:text-base font-black text-slate-900 font-display leading-snug line-clamp-1">{art.title}</h3>
                       <p className="text-xs text-slate-600 line-clamp-2 mt-1 leading-relaxed">{art.summary}</p>

@@ -250,10 +250,10 @@ export async function saveInsightArticle(article: InsightArticle): Promise<boole
     let { error } = await supabase.from('insight_articles').upsert(row);
 
     // If the newer SEO columns haven't been added to the database yet
-    // (see doc/supabase_insight_seo_fields.sql), save everything else
+    // (see the supabase_insight_seo_fields.sql setup script), save everything else
     // instead of failing the whole post.
     if (error && (error.code === 'PGRST204' || /column/i.test(error.message))) {
-      console.warn('Saving without newer SEO fields. Run doc/supabase_insight_seo_fields.sql in Supabase:', error.message);
+      console.warn('Saving without newer SEO fields. Run the supabase_insight_seo_fields.sql setup script in Supabase:', error.message);
       for (const col of NEW_SEO_COLUMNS) delete row[col];
       ({ error } = await supabase.from('insight_articles').upsert(row));
     }

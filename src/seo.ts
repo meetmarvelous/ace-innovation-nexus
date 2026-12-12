@@ -112,3 +112,91 @@ export function applyRouteMeta(tab: string) {
 export function isModifiedClick(e: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; button: number }) {
   return e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 }
+
+export interface ArticleMetaInput {
+  slug: string;
+  title: string;
+  summary: string;
+  author: string;
+  date?: string;
+  image?: string;
+  category?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  canonicalUrl?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  robots?: string;
+  keywords?: string[];
+  pageType?: string;
+}
+
+const ARTICLE_LD_ID = 'article-jsonld';
+
+/** Applies a blog post's CMS SEO fields to the document head. */
+export function applyArticleMeta(a: ArticleMetaInput) {
+  const url = `${SITE_URL}/blog/${a.slug}`;
+  const title = a.metaTitle || a.title;
+  const description = a.metaDescription || a.summary;
+  const ogTitle = a.ogTitle || title;
+  const ogDescription = a.ogDescription || description;
+  const image = a.ogImage || a.image || DEFAULT_OG_IMAGE;
+  const robots = (a.robots || 'index,follow').replace(/\s+/g, '');
+
+  document.title = title;
+  setMeta('meta[name="description"]', 'name', 'description', description);
+  setMeta('meta[name="robots"]', 'name', 'robots', robots.includes('noindex') ? robots : `${robots},max-image-preview:large`);
+  setMeta('meta[name="keywords"]', 'name', 'keywords', (a.keywords || []).join(', '));
+  setMeta('meta[property="og:type"]', 'property', 'og:type', 'article');
+  setMeta('meta[property="og:title"]', 'property', 'og:title', ogTitle);
+  setMeta('meta[property="og:description"]', 'property', 'og:description', ogDescription);
+  setMeta('meta[property="og:url"]', 'property', 'og:url', url);
+  setMeta('meta[property="og:image"]', 'property', 'og:image', image);
+  setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', ogTitle);
+  setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', ogDescription);
+  setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', image);
+
+  let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    document.head.appendChild(canonical);
+  }
+  canonical.href = a.canonicalUrl || url;
+
+  const published = a.date ? new Date(a.date) : null;
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': a.pageType === 'News' ? 'NewsArticle' : a.pageType === 'Guide' || a.pageType === 'Checklist' ? 'Article' : 'BlogPosting',
+    headline: a.title.slice(0, 110),
+    description,
+    image,
+    url,
+    mainEntityOfPage: a.canonicalUrl || url,
+    articleSection: a.category,
+    keywords: (a.keywords || []).join(', ') || undefined,
+    datePublished: published && !isNaN(published.getTime()) ? published.toISOString() : undefined,
+    author: { '@type': 'Person', name: a.author },
+    publisher: { '@id': `${SITE_URL}/#organization` },
+    isPartOf: { '@id': `${SITE_URL}/#website` },
+    inLanguage: 'en',
+  };
+  let script = document.getElementById(ARTICLE_LD_ID) as HTMLScriptElement | null;
+  if (!script) {
+    script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = ARTICLE_LD_ID;
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(ld);
+}
+
+/** Removes article-only tags when leaving a blog post. */
+export function clearArticleMeta() {
+  document.getElementById(ARTICLE_LD_ID)?.remove();
+  document.head.querySelector('meta[name="keywords"]')?.remove();
+  setMeta('meta[property="og:type"]', 'property', 'og:type', 'website');
+  setMeta('meta[property="og:image"]', 'property', 'og:image', DEFAULT_OG_IMAGE);
+  setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', DEFAULT_OG_IMAGE);
+}

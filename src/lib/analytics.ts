@@ -13,6 +13,8 @@ declare global {
   }
 }
 
+import { trackSitePageView, trackSiteFormSubmit } from './siteTracker';
+
 const GA_ID = import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined;
 const FB_PIXEL_ID = import.meta.env.VITE_FB_PIXEL_ID as string | undefined;
 
@@ -60,19 +62,25 @@ export function initAnalytics() {
   const start = () => {
     initGA();
     initPixel();
-    trackPageView();
+    sendThirdPartyPageView();
   };
   if (document.readyState === 'complete') setTimeout(start, 0);
   else window.addEventListener('load', () => setTimeout(start, 0), { once: true });
 }
 
-export function trackPageView(path: string = window.location.pathname) {
+export function trackPageView(options: { postSlug?: string | null; title?: string } = {}) {
+  // First-party analytics (admin dashboard)
+  trackSitePageView(options);
+  sendThirdPartyPageView(options.title);
+}
+
+function sendThirdPartyPageView(title?: string) {
   // gtag/fbq queue calls until their scripts finish loading.
   if (GA_ID && window.gtag) {
     window.gtag('event', 'page_view', {
-      page_path: path,
+      page_path: window.location.pathname,
       page_location: window.location.href,
-      page_title: document.title,
+      page_title: title || document.title,
     });
   }
   if (FB_PIXEL_ID && window.fbq) {
@@ -82,6 +90,7 @@ export function trackPageView(path: string = window.location.pathname) {
 
 /** Track a conversion such as a consultation request (GA4 "generate_lead" + Pixel "Lead"). */
 export function trackLead(source: string) {
+  trackSiteFormSubmit(source);
   if (GA_ID && window.gtag) window.gtag('event', 'generate_lead', { source });
   if (FB_PIXEL_ID && window.fbq) window.fbq('track', 'Lead', { content_name: source });
 }
