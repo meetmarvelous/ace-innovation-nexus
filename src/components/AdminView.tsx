@@ -17,6 +17,7 @@ import { triggerHaptic } from '../utils/haptics';
 import AnalyticsDashboard from './admin/AnalyticsDashboard';
 import { applyAdminTrackingDefault } from '../lib/siteTracker';
 import { formatExternalUrl } from '../utils/urlFormatter';
+import '../index.css';
 
 interface ContactSubmission {
   id: string;

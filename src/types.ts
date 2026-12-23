@@ -20,50 +20,6 @@ export interface CaseStudy {
   published?: boolean;
 }
 
-export interface TeamMember {
-  id: string;
-  name: string;
-  role: string;
-  department: 'Leadership' | 'Creative & Brand' | 'Marketing & SEO' | 'Tech & Product';
-  bio: string;
-  avatar: string;
-  skills?: string[];
-}
-
-export interface JobRole {
-  id: string;
-  title: string;
-  department: 'Tech' | 'Growth' | 'Creative' | 'Operations';
-  location: string;
-  type: 'Full-time' | 'Contract' | 'Remote';
-  salaryEstimate: string;
-  description: string;
-  responsibilities: string[];
-  requirements: string[];
-}
-
-export interface PartnerTier {
-  id: string;
-  name: string;
-  tagline: string;
-  description: string;
-  targetAudience: string;
-  benefits: string[];
-}
-
-export interface RegionPartner {
-  id: string;
-  country: string;
-  name: string;
-  logo: string;
-  scale: string;
-  details: string;
-  latLng: {
-    top: string;  // percentages for custom interactive visual positioning
-    left: string;
-  };
-}
-
 export type InsightPageType = 'Article' | 'Guide' | 'News' | 'Case Study' | 'Checklist';
 
 export const ROBOTS_OPTIONS = ['index,follow', 'noindex,follow', 'index,nofollow', 'noindex,nofollow'] as const;

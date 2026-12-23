@@ -35,21 +35,3 @@ export async function submitEnquiry(enquiry: Enquiry): Promise<boolean> {
     return false;
   }
 }
-
-/** The enquiry as plain text, for the WhatsApp and email fallbacks. */
-function enquiryText(e: Enquiry): string {
-  return [
-    'Hello Ace,',
-    `Name: ${e.fullName}`,
-    `Email: ${e.email}`,
-    e.company && `Company or website: ${e.company}`,
-    `About: ${e.service}`,
-    e.message,
-  ].filter(Boolean).join('\n');
-}
-
-export const enquiryWhatsAppUrl = (e: Enquiry) =>
-  `https://wa.me/2348133915634?text=${encodeURIComponent(enquiryText(e))}`;
-
-export const enquiryMailUrl = (e: Enquiry) =>
-  `mailto:aceinnovationnexus@gmail.com?subject=${encodeURIComponent(`Enquiry: ${e.service}`)}&body=${encodeURIComponent(enquiryText(e))}`;

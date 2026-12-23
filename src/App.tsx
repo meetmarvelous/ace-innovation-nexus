@@ -1,161 +1,93 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
-import Header from './components/Header';
-import Footer from './components/Footer';
-import HomeView from './components/HomeView';
-const AboutView = lazy(() => import('./components/AboutView'));
-const PartnershipsView = lazy(() => import('./components/PartnershipsView'));
-const WorkView = lazy(() => import('./components/WorkView'));
-const NetworkView = lazy(() => import('./components/NetworkView'));
-const AdminView = lazy(() => import('./components/AdminView'));
-const OnePercentView = lazy(() => import('./components/OnePercentView'));
-const AcedemyView = lazy(() => import('./components/AcedemyView'));
-const BlogPostView = lazy(() => import('./components/BlogPostView'));
-import FloatingGuide from './components/FloatingGuide';
-import ParticleField from './components/ParticleField';
-import ContactModal from './components/ContactModal';
-import { triggerHaptic } from './utils/haptics';
-import { TAB_PATHS, applyRouteMeta, clearArticleMeta } from './seo';
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { initAnalytics, trackPageView } from './lib/analytics';
+import { ADMIN_META, applyPageMeta, clearArticleMeta, NOT_FOUND_META, PAGES, PageMeta, resolveRoute, RouteKey } from './seo';
+import Clients from './site/Clients';
+import Contact from './site/Contact';
+import Home from './site/Home';
+import NotFound from './site/NotFound';
+import { About, Acedemy, Club, Partnerships, Privacy, Services } from './site/Pages';
+import Shell from './site/Shell';
+import { CasePage, Portfolio, Work } from './site/Work';
+import './site/site.css';
 
-const PATH_TO_TAB: Record<string, string> = {
-  '/': 'home',
-  '/home': 'home',
-  '/about': 'about',
-  '/our-work': 'services',
-  '/services': 'services',
-  '/associated-brands': 'network',
-  '/network': 'network',
-  '/brands': 'network',
-  '/careers': 'network',
-  '/1-percent-club': 'onepercent',
-  '/onepercent': 'onepercent',
-  '/acedemy': 'acedemy',
-  '/partnerships': 'partnerships',
-  '/admin': 'admin',
+const AdminView = lazy(() => import('./components/AdminView'));
+const BlogPostView = lazy(() => import('./components/BlogPostView'));
+
+const VIEWS: Partial<Record<RouteKey, React.ComponentType>> = {
+  home: Home, services: Services, work: Work, portfolio: Portfolio, about: About, clients: Clients,
+  acedemy: Acedemy, partnerships: Partnerships, club: Club, contact: Contact, privacy: Privacy, notfound: NotFound,
 };
 
-function resolveTabFromLocation(): string {
-  const hash = window.location.hash.replace('#', '').toLowerCase();
-  if (['home', 'services', 'about', 'partnerships', 'network', 'careers', 'admin', 'onepercent', 'acedemy'].includes(hash)) {
-    return hash === 'careers' ? 'network' : hash;
-  }
-  const normalizedPath = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
-  if (/^\/blog\/[^/]+$/.test(normalizedPath)) return 'blogpost';
-  return PATH_TO_TAB[normalizedPath] || 'home';
-}
+const here = () => ({ pathname: window.location.pathname, hash: window.location.hash });
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-export default function App() {
-  const [currentTab, setCurrentTabState] = useState<string>(() => resolveTabFromLocation());
-  const [contactModalOpen, setContactModalOpen] = useState<boolean>(false);
+/** `initialPath` is only used when pages are pre-rendered at build time. */
+export default function App({ initialPath = '/' }: { initialPath?: string }) {
+  const [loc, setLoc] = useState(() => (typeof window === 'undefined' ? { pathname: initialPath, hash: '' } : here()));
+  const clicked = useRef(false);
+  const route = resolveRoute(loc.pathname, loc.hash);
 
-  const navigateToTab = (tab: string) => {
-    const targetTab = tab === 'careers' ? 'network' : tab;
-    setCurrentTabState(targetTab);
-    const targetPath = TAB_PATHS[targetTab] || '/';
-    if (window.location.pathname !== targetPath || window.location.hash) {
-      window.history.pushState({ tab: targetTab }, '', targetPath);
-    }
+  const navigate = (href: string) => {
+    window.history.pushState(null, '', href);
+    clicked.current = true;
+    setLoc(here());
   };
-
-  // Keep title, description, canonical and social tags in sync with the active view
-  useEffect(() => {
-    // Blog posts set their own meta and page view once the post has loaded
-    if (currentTab === 'blogpost') return;
-    clearArticleMeta();
-    applyRouteMeta(currentTab);
-    trackPageView();
-  }, [currentTab]);
 
   useEffect(() => {
     initAnalytics();
+    const sync = () => setLoc(here());
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
   }, []);
 
+  // Case studies and blog posts set their own title and page view once loaded.
   useEffect(() => {
-    const syncFromUrl = () => {
-      setCurrentTabState(resolveTabFromLocation());
-    };
-    window.addEventListener('popstate', syncFromUrl);
-    window.addEventListener('hashchange', syncFromUrl);
-    return () => {
-      window.removeEventListener('popstate', syncFromUrl);
-      window.removeEventListener('hashchange', syncFromUrl);
-    };
-  }, []);
+    if (route.key === 'blogpost') return;
+    clearArticleMeta();
+    if (route.key === 'case') return;
+    const meta: PageMeta = route.key === 'admin' ? ADMIN_META : route.key === 'notfound' ? NOT_FOUND_META : PAGES[route.key];
+    applyPageMeta(meta);
+    trackPageView();
+  }, [route.key, route.slug]);
 
-  // Standalone Admin Portal Page (completely separate layout, navbar, white minimalist theme)
-  if (currentTab === 'admin') {
+  // Go to the top of a new page, or to the section named in the link.
+  useIsoLayoutEffect(() => {
+    const section = loc.hash.length > 1 ? document.getElementById(loc.hash.slice(1)) : null;
+    if (section) section.scrollIntoView({ behavior: 'instant' });
+    else if (clicked.current) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (clicked.current && !section) document.getElementById('content')?.focus({ preventScroll: true });
+    clicked.current = false;
+  }, [loc]);
+
+  // Plain links to our own pages change the view without reloading the site.
+  const onClick = (e: React.MouseEvent) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const a = (e.target as HTMLElement).closest('a');
+    const href = a?.getAttribute('href');
+    if (!a || !href?.startsWith('/') || href.startsWith('//') || a.target) return;
+    if (/\.\w+$/.test(a.pathname)) return; // a file, such as /llms.txt
+    e.preventDefault();
+    navigate(href);
+  };
+
+  if (route.key === 'admin') {
     return (
       <div className="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased relative selection:bg-[#004aad] selection:text-white">
-        <Suspense fallback={<div className="min-h-screen" />}>
-        <AdminView
-          onBackToWebsite={() => {
-            triggerHaptic(15);
-            navigateToTab('home');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-        />
-        </Suspense>
+        <Suspense fallback={null}><AdminView onBackToWebsite={() => navigate('/')} /></Suspense>
       </div>
     );
   }
 
+  const View = VIEWS[route.key];
   return (
-    <div className="min-h-screen flex flex-col justify-between font-sans antialiased relative" style={{ background: 'var(--cosmic-bg)', color: 'var(--cosmic-text)' }}>
-      
-      {/* Cosmic Particle Background */}
-      <ParticleField />
-
-      {/* Header element */}
-      <Header
-        currentTab={currentTab}
-        setCurrentTab={navigateToTab}
-        openContactModal={() => { triggerHaptic(20); setContactModalOpen(true); }}
-      />
-
-      {/* Main Screen Router Render */}
-      <main className="flex-grow relative z-10">
-        <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
-        {currentTab === 'home' && (
-          <HomeView
-            setCurrentTab={navigateToTab}
-            openContactModal={() => { triggerHaptic(20); setContactModalOpen(true); }}
-          />
+    <div onClick={onClick}>
+      <Shell route={route.key}>
+        {route.key === 'case' && <CasePage key={route.slug} slug={route.slug!} />}
+        {route.key === 'blogpost' && (
+          <Suspense fallback={<div className="wait" role="status">Loading</div>}><BlogPostView slug={route.slug!} /></Suspense>
         )}
-        {currentTab === 'services' && <WorkView />}
-        {currentTab === 'about' && (
-          <AboutView openContactModal={() => { triggerHaptic(20); setContactModalOpen(true); }} />
-        )}
-        {currentTab === 'partnerships' && <PartnershipsView />}
-        {(currentTab === 'network' || currentTab === 'careers') && (
-          <NetworkView openContactModal={() => { triggerHaptic(20); setContactModalOpen(true); }} />
-        )}
-        {currentTab === 'onepercent' && <OnePercentView />}
-        {currentTab === 'acedemy' && <AcedemyView />}
-        {currentTab === 'blogpost' && (
-          <BlogPostView
-            slug={decodeURIComponent(window.location.pathname.replace(/\/+$/, '').split('/').pop() || '')}
-            onBack={() => { navigateToTab('home'); window.scrollTo({ top: 0 }); }}
-          />
-        )}
-        </Suspense>
-      </main>
-
-      {/* Footer element */}
-      <Footer
-        currentTab={currentTab}
-        setCurrentTab={navigateToTab}
-        openContactModal={() => { triggerHaptic(20); setContactModalOpen(true); }}
-      />
-
-      {/* Floating 3D Guide Character */}
-      <FloatingGuide currentTab={currentTab} />
-
-      {/* GLOBAL STRATEGY CONSULTATION MODAL PORTAL */}
-      <ContactModal
-        isOpen={contactModalOpen}
-        onClose={() => setContactModalOpen(false)}
-      />
-
+        {View && <View />}
+      </Shell>
     </div>
   );
 }

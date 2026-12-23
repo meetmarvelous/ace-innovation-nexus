@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Calendar, Clock, Loader2 } from 'lucide-react';
 import { getInsightArticles } from '../lib/dataService';
 import { InsightArticle } from '../types';
-import { applyArticleMeta, applyRouteMeta } from '../seo';
+import { applyArticleMeta, applyPageMeta, NOT_FOUND_META } from '../seo';
 import { trackPageView } from '../lib/analytics';
+import { Closing, PageHero } from '../site/ui';
 
 interface BlogPostViewProps {
   slug: string;
-  onBack: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -30,8 +29,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       const href = /^(https?:|mailto:|tel:|\/)/i.test(lm[2]) ? lm[2] : '#';
       const external = /^https?:/i.test(href) && !href.includes('aceinnovationnexus.com');
       nodes.push(
-        <a key={key} href={href} className="text-[#004aad] font-semibold underline underline-offset-2"
-          {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{lm[1]}</a>
+        <a key={key} href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{lm[1]}</a>
       );
     } else nodes.push(<em key={key}>{tok.slice(1, -1)}</em>);
     last = m.index + tok.length;
@@ -54,7 +52,7 @@ function renderMarkdown(md: string): React.ReactNode[] {
   const flushList = () => {
     if (!list) return;
     const items = list.items.map((it, idx) => <li key={idx}>{renderInline(it, `l${k}-${idx}`)}</li>);
-    out.push(list.ordered ? <ol key={k++} className="list-decimal pl-6 space-y-2">{items}</ol> : <ul key={k++} className="list-disc pl-6 space-y-2">{items}</ul>);
+    out.push(list.ordered ? <ol key={k++}>{items}</ol> : <ul key={k++}>{items}</ul>);
     list = null;
   };
 
@@ -68,8 +66,7 @@ function renderMarkdown(md: string): React.ReactNode[] {
     if (h) {
       flushPara(); flushList();
       const level = Math.min(h[1].length + 1, 4); // "#" in the body becomes h2 (the page title is the h1)
-      const cls = level === 2 ? 'text-2xl font-black text-slate-900 font-display mt-10' : 'text-xl font-bold text-slate-900 font-display mt-8';
-      out.push(React.createElement(`h${level}`, { key: k++, className: cls }, renderInline(h[2], `h${k}`)));
+      out.push(React.createElement(`h${level}`, { key: k++ }, renderInline(h[2], `h${k}`)));
     } else if (ul || ol) {
       flushPara();
       const ordered = Boolean(ol);
@@ -78,7 +75,7 @@ function renderMarkdown(md: string): React.ReactNode[] {
       list.items.push((ul || ol)![1]);
     } else if (quote) {
       flushPara(); flushList();
-      out.push(<blockquote key={k++} className="border-l-4 border-[#004aad] pl-4 italic text-slate-700">{renderInline(quote[1], `q${k}`)}</blockquote>);
+      out.push(<blockquote key={k++}>{renderInline(quote[1], `q${k}`)}</blockquote>);
     } else {
       flushList();
       para.push(line);
@@ -88,7 +85,7 @@ function renderMarkdown(md: string): React.ReactNode[] {
   return out;
 }
 
-export default function BlogPostView({ slug, onBack }: BlogPostViewProps) {
+export default function BlogPostView({ slug }: BlogPostViewProps) {
   const [post, setPost] = useState<InsightArticle | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing'>('loading');
 
@@ -111,66 +108,31 @@ export default function BlogPostView({ slug, onBack }: BlogPostViewProps) {
       applyArticleMeta({ ...post, slug: post.slug || post.id });
       trackPageView({ postSlug: post.slug || post.id, title: post.metaTitle || post.title });
     } else if (status === 'missing') {
-      applyRouteMeta('home');
-      document.title = 'Post not found | Ace Innovation Nexus';
-      document.head.querySelector('meta[name="robots"]')?.setAttribute('content', 'noindex, follow');
+      applyPageMeta({ ...NOT_FOUND_META, title: 'Post not found | Ace Innovation Nexus' });
     }
   }, [status, post]);
 
-  if (status === 'loading') {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center text-slate-500" aria-busy="true">
-        <Loader2 className="h-6 w-6 animate-spin text-[#004aad]" />
-      </div>
-    );
-  }
+  if (status === 'loading') return <div className="wait" role="status">Loading</div>;
 
   if (status === 'missing' || !post) {
     return (
-      <div className="mx-auto max-w-2xl px-6 py-24 text-center space-y-4">
-        <h1 className="text-3xl font-black text-slate-900 font-display">Post not found</h1>
-        <p className="text-slate-600">This article may have been moved or is not published yet.</p>
-        <button onClick={onBack} className="inline-flex items-center gap-1.5 rounded-xl px-5 py-3 text-sm font-bold text-white neon-btn">
-          <ArrowLeft className="h-4 w-4" /> Back to home
-        </button>
-      </div>
+      <PageHero title="Post not found" lead="This article may have been moved or is not published yet." />
     );
   }
 
   return (
-    <article className="mx-auto max-w-3xl px-6 sm:px-8 py-12 sm:py-16">
-      <button onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#004aad] mb-8">
-        <ArrowLeft className="h-4 w-4" /> Back
-      </button>
-
-      <span className="inline-block rounded-full px-3 py-1 text-xs font-bold text-[#004aad] border border-blue-200 bg-blue-50">
-        {post.category}
-      </span>
-      <h1 className="mt-4 text-3xl sm:text-5xl font-black tracking-tight text-slate-900 font-display leading-[1.1]">
-        {post.title}
-      </h1>
-      <p className="mt-5 text-lg text-slate-600 leading-relaxed">{post.summary}</p>
-
-      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500 border-b border-slate-200 pb-6">
-        <span className="font-bold text-slate-800">By {post.author}</span>
-        {post.date && <span className="inline-flex items-center gap-1.5"><Calendar className="h-4 w-4" />{post.date}</span>}
-        {post.readTime && <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" />{post.readTime}</span>}
-      </div>
-
-      {post.image && (
-        <img
-          src={post.image}
-          alt={post.title}
-          width={1200}
-          height={630}
-          decoding="async"
-          className="mt-8 w-full h-auto rounded-2xl border border-slate-200 object-cover aspect-[1200/630]"
-        />
-      )}
-
-      <div className="mt-10 space-y-5 text-[17px] leading-8 text-slate-700">
-        {renderMarkdown(post.content || '')}
-      </div>
-    </article>
+    <>
+      <PageHero title={post.title} lead={post.summary} />
+      <section className="band">
+        <article className="article">
+          <p className="soft" style={{ marginBottom: 28 }}>
+            {[`By ${post.author}`, post.date, post.readTime, post.category].filter(Boolean).join(' · ')}
+          </p>
+          {post.image && <img src={post.image} alt="" width={1200} height={630} decoding="async" />}
+          <div className="text">{renderMarkdown(post.content || '')}</div>
+        </article>
+      </section>
+      <Closing />
+    </>
   );
 }

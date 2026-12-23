@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/home",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/services",
+      "destination": "/services.html"
+    },
+    {
+      "source": "/our-work",
+      "destination": "/our-work.html"
+    },
+    {
       "source": "/work",
       "destination": "/work.html"
     },
@@ -9,16 +21,44 @@
       "destination": "/about.html"
     },
     {
-      "source": "/our-work",
-      "destination": "/our-work.html"
-    },
-    {
-      "source": "/services",
-      "destination": "/our-work.html"
-    },
-    {
       "source": "/associated-brands",
       "destination": "/associated-brands.html"
+    },
+    {
+      "source": "/acedemy",
+      "destination": "/acedemy.html"
+    },
+    {
+      "source": "/partnerships",
+      "destination": "/partnerships.html"
+    },
+    {
+      "source": "/1-percent-club",
+      "destination": "/1-percent-club.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/our-work/bbfresh-seafood-experience",
+      "destination": "/our-work/bbfresh-seafood-experience.html"
+    },
+    {
+      "source": "/our-work/find-me-an-internship",
+      "destination": "/our-work/find-me-an-internship.html"
+    },
+    {
+      "source": "/our-work/acedemy",
+      "destination": "/our-work/acedemy.html"
+    },
+    {
+      "source": "/our-work/upgrade-conference",
+      "destination": "/our-work/upgrade-conference.html"
     },
     {
       "source": "/network",
@@ -33,24 +73,12 @@
       "destination": "/associated-brands.html"
     },
     {
-      "source": "/1-percent-club",
-      "destination": "/1-percent-club.html"
-    },
-    {
       "source": "/onepercent",
       "destination": "/1-percent-club.html"
     },
     {
-      "source": "/acedemy",
-      "destination": "/acedemy.html"
-    },
-    {
-      "source": "/partnerships",
-      "destination": "/partnerships.html"
-    },
-    {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ],
   "headers": [

@@ -74,5 +74,5 @@ Aim for 3–5 quality links a month. Ordered by effort and payoff:
 
 ### 6. Keep GEO strong
 - Update `public/llms.txt` and the JSON-LD when services, team or contacts change.
-- Add new pages to `public/sitemap.xml`, and to `TAB_PATHS` / `ROUTE_META` in `src/seo.ts`, which generates their static HTML.
+- Add new pages to `public/sitemap.xml`, to `PAGES` in `src/seo.ts`, which generates their static HTML, and to the rewrites in `vercel.json`.
 - Next step for the biggest content gain: add a blog or insights route with full articles, and an FAQ section with `FAQPage` schema. LLMs quote both readily.

@@ -42,10 +42,12 @@
 ## Pages
 
 - [Home](https://www.aceinnovationnexus.com/): overview of services and approach
+- [Services](https://www.aceinnovationnexus.com/services): what each service covers and when it helps
 - [About Us](https://www.aceinnovationnexus.com/about): company story, values and team
 - [Our Work](https://www.aceinnovationnexus.com/our-work): case studies and results
-- [Case study portfolio](https://www.aceinnovationnexus.com/work): standalone portfolio
+- [Case study portfolio](https://www.aceinnovationnexus.com/work): searchable portfolio
 - [Associated Brands](https://www.aceinnovationnexus.com/associated-brands): clients and partner organizations
 - [ACEDEMY](https://www.aceinnovationnexus.com/acedemy): digital skills training
 - [The 1% Club](https://www.aceinnovationnexus.com/1-percent-club): community for discipline and long-term wealth creation
 - [Partnerships](https://www.aceinnovationnexus.com/partnerships): collaborate with Ace Innovation Nexus
+- [Start a project](https://www.aceinnovationnexus.com/contact): project brief and contact details

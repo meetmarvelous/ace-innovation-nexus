@@ -6,75 +6,72 @@ export const SITE_URL = 'https://www.aceinnovationnexus.com';
 export const SITE_NAME = 'Ace Innovation Nexus';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/images/og-image.jpg`;
 
-export const TAB_PATHS: Record<string, string> = {
-  home: '/',
-  about: '/about',
-  services: '/our-work',
-  network: '/associated-brands',
-  onepercent: '/1-percent-club',
-  acedemy: '/acedemy',
-  partnerships: '/partnerships',
-  admin: '/admin',
-};
+export type RouteKey =
+  | 'home' | 'services' | 'work' | 'portfolio' | 'case' | 'about' | 'clients' | 'acedemy'
+  | 'partnerships' | 'club' | 'contact' | 'privacy' | 'blogpost' | 'admin' | 'notfound';
 
-export interface RouteMeta {
+export interface PageMeta {
+  path: string;
   title: string;
   description: string;
-  /** Main heading used in the static (pre-JS) HTML for this route. */
-  heading?: string;
   noindex?: boolean;
 }
 
 // Titles are kept under ~60 characters and descriptions under ~155 characters
-// so search engines show them without truncation.
-export const ROUTE_META: Record<string, RouteMeta> = {
-  home: {
-    title: 'Ace Innovation Nexus | Digital Marketing Agency, Nigeria',
-    description:
-      'Ibadan-based digital agency for marketing, branding, content, photography, video, websites and apps. We help brands in Nigeria and Africa grow and scale.',
-  },
-  about: {
-    heading: 'About Ace Innovation Nexus',
-    title: 'About Us | Ace Innovation Nexus, Ibadan Digital Agency',
-    description:
-      'Meet the team behind Ace Innovation Nexus, a digital marketing, media and tech agency headquartered in Jericho, Ibadan, serving clients across Africa.',
-  },
-  services: {
-    heading: 'Our Work & Case Studies',
-    title: 'Our Work & Case Studies | Ace Innovation Nexus',
-    description:
-      'Case studies in digital marketing, branding, content production and web development, with the results we delivered for brands in Nigeria and beyond.',
-  },
-  network: {
-    heading: 'Associated Brands & Clients',
-    title: 'Associated Brands & Clients | Ace Innovation Nexus',
-    description:
-      'Hospitals, hotels, schools and consumer brands in Ibadan and across Nigeria that partner with Ace Innovation Nexus for marketing and media.',
-  },
-  onepercent: {
-    heading: 'Welcome to the 1% Club',
-    title: 'The 1% Club by Ace | Wealth & Discipline Community',
-    description:
-      'The 1% Club by Ace Innovation Nexus is a community for discipline, financial knowledge and long-term wealth creation. Join the conversation on WhatsApp.',
-  },
-  acedemy: {
-    heading: 'ACEDEMY: Digital Skills Training',
-    title: 'ACEDEMY | Digital Skills Training in Ibadan, Nigeria',
-    description:
-      'ACEDEMY by Ace Innovation Nexus offers practical training in digital marketing, content creation, design and tech skills for students and professionals.',
-  },
-  partnerships: {
-    heading: 'Partner With Ace Innovation Nexus',
-    title: 'Partnerships | Work With Ace Innovation Nexus',
-    description:
-      'Partner with Ace Innovation Nexus on marketing, media, training and technology projects. Tell us about your organization and how we can collaborate.',
-  },
-  admin: {
-    title: 'Admin | Ace Innovation Nexus',
-    description: 'Ace Innovation Nexus admin portal.',
-    noindex: true,
-  },
+// so search engines show them without truncation. Every page here gets its own
+// pre-rendered HTML file at build time (see vite.config.ts).
+export const PAGES = {
+  home: { path: '/', title: 'Ace Innovation Nexus | Digital Marketing Agency, Nigeria', description: 'Marketing, branding, content, photography, video, websites and apps from one team in Ibadan. Check how findable your business is in one minute.' },
+  services: { path: '/services', title: 'Services: Ads, Branding, Video, Websites, SEO | Ace', description: 'What Ace Innovation Nexus does: paid ads, branding, photo and video, websites and apps, SEO and team training for businesses in Nigeria and beyond.' },
+  work: { path: '/our-work', title: 'Our Work and Case Studies | Ace Innovation Nexus', description: 'Case studies from Ace Innovation Nexus: campaigns, events and products planned, made and launched for brands in Nigeria and beyond.' },
+  portfolio: { path: '/work', title: 'Case Study Portfolio | Ace Innovation Nexus', description: 'Search and filter every Ace Innovation Nexus case study in marketing, branding, events and digital products, or save the portfolio as a PDF.' },
+  about: { path: '/about', title: 'About Us | Ace Innovation Nexus, Ibadan', description: 'Meet the four founders of Ace Innovation Nexus, a digital marketing, media and tech agency headquartered in Jericho, Ibadan.' },
+  clients: { path: '/associated-brands', title: 'Clients and Associated Brands | Ace Innovation Nexus', description: 'The hospitals, hotels, schools, food and creative brands that work with Ace Innovation Nexus in Ibadan and beyond.' },
+  acedemy: { path: '/acedemy', title: 'ACEDEMY | Free Digital Skills Training in Nigeria', description: 'Free, practical training in web design, graphic design, writing, content creation and branding. Register for the next ACEDEMY cohort.' },
+  partnerships: { path: '/partnerships', title: 'Partnerships | Work With Ace Innovation Nexus', description: 'Partner with Ace on strategy, white-label websites and apps, or digital skills training for schools and organisations.' },
+  club: { path: '/1-percent-club', title: 'The 1% Club by Ace | Financial Knowledge Community', description: 'A WhatsApp community for discipline, financial knowledge and long-term wealth building.' },
+  contact: { path: '/contact', title: 'Start a Project | Contact Ace Innovation Nexus', description: 'Build a short project brief and send it to Ace Innovation Nexus online, by WhatsApp or by email. Based in Jericho, Ibadan.' },
+  privacy: { path: '/privacy', title: 'Privacy | Ace Innovation Nexus', description: 'How the Ace Innovation Nexus website handles your information.' },
+} satisfies Partial<Record<RouteKey, PageMeta>>;
+
+export const ADMIN_META: PageMeta = { path: '/admin', title: 'Admin | Ace Innovation Nexus', description: 'Ace Innovation Nexus admin portal.', noindex: true };
+export const NOT_FOUND_META: PageMeta = { path: '/404', title: 'Page not found | Ace Innovation Nexus', description: 'This page could not be found.', noindex: true };
+
+export const storyMeta = (s: { slug: string; client: string; summary: string }): PageMeta => ({
+  path: `/our-work/${s.slug}`,
+  title: `${s.client} Case Study | Ace Innovation Nexus`,
+  description: s.summary,
+});
+
+/** Older addresses that must keep working. */
+const ALIASES: Record<string, RouteKey> = {
+  '/home': 'home',
+  '/network': 'clients',
+  '/brands': 'clients',
+  '/careers': 'clients',
+  '/onepercent': 'club',
+  '/admin': 'admin',
 };
+
+/** Links such as /#about from the first version of the site. */
+const LEGACY_HASHES: Record<string, RouteKey> = {
+  home: 'home', services: 'work', about: 'about', partnerships: 'partnerships', network: 'clients',
+  careers: 'clients', admin: 'admin', onepercent: 'club', acedemy: 'acedemy',
+};
+
+export function resolveRoute(pathname: string, hash = ''): { key: RouteKey; slug?: string } {
+  const raw = pathname.replace(/\/+$/, '') || '/';
+  const path = raw.toLowerCase();
+  if (path === '/') return { key: LEGACY_HASHES[hash.replace('#', '').toLowerCase()] || 'home' };
+  const nested = /^\/(blog|our-work)\/([^/]+)$/i.exec(raw);
+  if (nested) {
+    let slug = nested[2];
+    try { slug = decodeURIComponent(slug); } catch { /* keep the raw slug */ }
+    return { key: nested[1].toLowerCase() === 'blog' ? 'blogpost' : 'case', slug };
+  }
+  const page = Object.entries(PAGES).find(([, m]) => m.path === path);
+  return { key: page ? (page[0] as RouteKey) : ALIASES[path] || 'notfound' };
+}
 
 function setMeta(selector: string, attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(selector);
@@ -86,9 +83,8 @@ function setMeta(selector: string, attr: 'name' | 'property', key: string, conte
   el.setAttribute('content', content);
 }
 
-export function applyRouteMeta(tab: string) {
-  const meta = ROUTE_META[tab] || ROUTE_META.home;
-  const url = `${SITE_URL}${TAB_PATHS[tab] || '/'}`;
+export function applyPageMeta(meta: PageMeta) {
+  const url = `${SITE_URL}${meta.path}`;
 
   document.title = meta.title;
   setMeta('meta[name="description"]', 'name', 'description', meta.description);
@@ -106,11 +102,6 @@ export function applyRouteMeta(tab: string) {
     document.head.appendChild(canonical);
   }
   canonical.href = url;
-}
-
-/** Returns true when the click should be left to the browser (new tab, etc.). */
-export function isModifiedClick(e: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; button: number }) {
-  return e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
 }
 
 export interface ArticleMetaInput {

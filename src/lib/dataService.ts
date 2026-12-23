@@ -300,7 +300,7 @@ export async function deleteInsightArticle(id: string): Promise<boolean> {
 // =====================================================================
 // CASE STUDIES PORTFOLIO API
 // =====================================================================
-export async function getCaseStudies(options: { forAdmin?: boolean } = {}): Promise<CaseStudy[]> {
+export async function getCaseStudies(options: { forAdmin?: boolean; throwOnError?: boolean } = {}): Promise<CaseStudy[]> {
   if (isSupabaseConfigured && supabase) {
     try {
       let query = supabase
@@ -315,6 +315,7 @@ export async function getCaseStudies(options: { forAdmin?: boolean } = {}): Prom
       const { data, error } = await query;
 
       if (error) {
+        if (options.throwOnError) throw error;
         console.warn('Could not fetch case studies from Supabase:', error.message);
         return [];
       }
@@ -340,6 +341,7 @@ export async function getCaseStudies(options: { forAdmin?: boolean } = {}): Prom
       }
       return [];
     } catch (err) {
+      if (options.throwOnError) throw err;
       console.warn('Could not fetch case studies from Supabase:', err);
       return [];
     }
