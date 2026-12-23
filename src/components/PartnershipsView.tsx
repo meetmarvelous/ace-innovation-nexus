@@ -3,6 +3,9 @@ import { partnerTiers, regionPartners } from '../data';
 import { RegionPartner } from '../types';
 import { Network, Globe, CheckCircle2, ChevronRight, Sparkles, Send, ThumbsUp } from 'lucide-react';
 import KineticText from './KineticText';
+import EnquiryError from './EnquiryError';
+import { submitEnquiry, Enquiry } from '../lib/enquiry';
+import { trackLead } from '../lib/analytics';
 
 export default function PartnershipsView() {
   const [activePartner, setActivePartner] = useState<RegionPartner | null>(
@@ -19,27 +22,45 @@ export default function PartnershipsView() {
   const [candidateOrg, setCandidateOrg] = useState('');
   const [candidateContact, setCandidateContact] = useState('');
   const [candidateType, setCandidateType] = useState('Tech & Development Partners');
+  const [candidateTiming, setCandidateTiming] = useState('As soon as possible');
   const [collaborationProposal, setCollaborationProposal] = useState('');
   const [formSuccess, setFormSuccess] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
+  const [formFailed, setFormFailed] = useState(false);
 
-  const handleSubmitProposal = (e: React.FormEvent) => {
+  // The form asks for an organization rather than a person, so it fills both fields.
+  const enquiry: Enquiry = {
+    fullName: candidateOrg,
+    email: candidateContact,
+    company: candidateOrg,
+    service: `Partnership: ${candidateType}`,
+    message: `Start: ${candidateTiming}\n${collaborationProposal || 'No additional details provided.'}`,
+  };
+
+  const handleSubmitProposal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!candidateOrg || !candidateContact) return alert("Please fill in your organization name and email address.");
     
     triggerHaptic([20, 40, 20]);
     setFormLoading(true);
-    setTimeout(() => {
-      setFormLoading(false);
-      setFormSuccess(true);
-      triggerHaptic([30, 60, 30, 60, 30]);
-    }, 1500);
+    setFormFailed(false);
+
+    const saved = await submitEnquiry(enquiry);
+    setFormLoading(false);
+    if (!saved) {
+      setFormFailed(true);
+      return;
+    }
+    setFormSuccess(true);
+    trackLead(`partnership:${candidateType}`);
+    triggerHaptic([30, 60, 30, 60, 30]);
   };
 
   const handleResetForm = () => {
     triggerHaptic(10);
     setCandidateOrg('');
     setCandidateContact('');
+    setCandidateTiming('As soon as possible');
     setCollaborationProposal('');
     setFormSuccess(false);
   };
@@ -337,7 +358,11 @@ export default function PartnershipsView() {
 
                   <div>
                     <label className="text-xs font-bold text-[#004aad] uppercase tracking-wider font-mono">When Would You Like to Start?</label>
-                    <select className="mt-2 w-full rounded-xl px-4 py-3.5 text-sm cosmic-select">
+                    <select
+                      className="mt-2 w-full rounded-xl px-4 py-3.5 text-sm cosmic-select"
+                      value={candidateTiming}
+                      onChange={(e) => setCandidateTiming(e.target.value)}
+                    >
                       <option>As soon as possible</option>
                       <option>In the next 1-3 months</option>
                       <option>I'm flexible</option>
@@ -356,6 +381,8 @@ export default function PartnershipsView() {
                     onChange={(e) => setCollaborationProposal(e.target.value)}
                   />
                 </div>
+
+                {formFailed && <EnquiryError enquiry={enquiry} />}
 
                 <div className="flex justify-end pt-2">
                   <button

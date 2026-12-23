@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Send, CheckCircle2, Shield, Sparkles, X } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { submitEnquiry, Enquiry } from '../lib/enquiry';
 import { trackLead } from '../lib/analytics';
+import EnquiryError from './EnquiryError';
 
 interface ContactModalProps {
   isOpen: boolean;
@@ -17,6 +18,15 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
   const [clientNotes, setClientNotes] = useState('');
   const [contactSuccess, setContactSuccess] = useState(false);
   const [contactLoading, setContactLoading] = useState(false);
+  const [contactFailed, setContactFailed] = useState(false);
+
+  const enquiry: Enquiry = {
+    fullName: clientName,
+    email: clientEmail,
+    company: clientUrl,
+    service: clientChallenge,
+    message: clientNotes || 'No additional details provided.',
+  };
 
   if (!isOpen) return null;
 
@@ -26,32 +36,17 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
 
     triggerHaptic([20, 40, 20]);
     setContactLoading(true);
+    setContactFailed(false);
 
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { error } = await supabase.from('contact_submissions').insert([
-          {
-            full_name: clientName,
-            email: clientEmail,
-            company: clientUrl,
-            service_requested: clientChallenge,
-            message: clientNotes || 'No additional details provided.',
-          }
-        ]);
-        if (error) {
-          console.warn('Supabase submission warning:', error.message);
-        }
-      } catch (err) {
-        console.error('Failed to submit lead to Supabase:', err);
-      }
+    const saved = await submitEnquiry(enquiry);
+    setContactLoading(false);
+    if (!saved) {
+      setContactFailed(true);
+      return;
     }
-
-    setTimeout(() => {
-      setContactLoading(false);
-      setContactSuccess(true);
-      trackLead(`consultation:${clientChallenge}`);
-      triggerHaptic([30, 60, 30, 60, 30]);
-    }, 800);
+    setContactSuccess(true);
+    trackLead(`consultation:${clientChallenge}`);
+    triggerHaptic([30, 60, 30, 60, 30]);
   };
 
   const handleClose = () => {
@@ -63,6 +58,7 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
     setClientChallenge('Marketing & SEO');
     setClientNotes('');
     setContactSuccess(false);
+    setContactFailed(false);
   };
 
   return (
@@ -190,6 +186,8 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
                   onChange={(e) => setClientNotes(e.target.value)}
                 />
               </div>
+
+              {contactFailed && <EnquiryError enquiry={enquiry} />}
 
               <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <span className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 font-mono tracking-wide">
